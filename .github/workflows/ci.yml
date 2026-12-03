@@ -7,12 +7,16 @@ on:
 
 jobs:
   test:
-    name: SBCL on ${{ matrix.os }}
+    name: ${{ matrix.lisp }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - { os: ubuntu-latest, lisp: sbcl }
+          - { os: windows-latest, lisp: sbcl }
+          - { os: ubuntu-latest, lisp: ccl }
+          - { os: ubuntu-latest, lisp: ecl }
     defaults:
       run:
         shell: bash
@@ -20,19 +24,40 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install SBCL (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y sbcl
+        if: matrix.lisp == 'sbcl' && runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y sbcl
+          echo 'LISP=sbcl --non-interactive --load' >> "$GITHUB_ENV"
 
       - name: Install SBCL (Windows)
-        if: runner.os == 'Windows'
+        if: matrix.lisp == 'sbcl' && runner.os == 'Windows'
         run: |
           choco install sbcl -y --no-progress
           echo "C:/Program Files/Steel Bank Common Lisp" >> "$GITHUB_PATH"
+          echo 'LISP=sbcl --non-interactive --load' >> "$GITHUB_ENV"
+
+      - name: Install CCL
+        if: matrix.lisp == 'ccl'
+        run: |
+          curl -sSfL https://github.com/Clozure/ccl/releases/download/v1.14/ccl-1.14-linuxx86.tar.gz \
+            | tar -xz -C "$HOME"
+          echo "LISP=$HOME/ccl/lx86cl64 --batch --load" >> "$GITHUB_ENV"
+
+      - name: Install ECL
+        if: matrix.lisp == 'ecl'
+        run: |
+          sudo apt-get update && sudo apt-get install -y ecl
+          echo 'LISP=ecl --load' >> "$GITHUB_ENV"
 
       - name: Install Quicklisp
         run: |
           curl -sSfL -o "$RUNNER_TEMP/quicklisp.lisp" https://beta.quicklisp.org/quicklisp.lisp
-          sbcl --non-interactive --load "$RUNNER_TEMP/quicklisp.lisp" --eval '(quicklisp-quickstart:install)'
+          cat > "$RUNNER_TEMP/install-ql.lisp" <<'EOF'
+          (load (merge-pathnames "quicklisp.lisp" (directory-namestring *load-truename*)))
+          (quicklisp-quickstart:install)
+          (uiop:quit 0)
+          EOF
+          $LISP "$RUNNER_TEMP/install-ql.lisp" < /dev/null
 
       - name: Run tests
-        run: sbcl --non-interactive --load scripts/run-tests.lisp
+        run: $LISP scripts/run-tests.lisp < /dev/null

@@ -59,4 +59,25 @@
    #:bold #:dim #:italic #:underlined #:slow-blink #:rapid-blink #:reversed #:hidden
    #:crossed-out
    #:not-bold #:not-dim #:not-italic #:not-underlined #:not-slow-blink #:not-rapid-blink
-   #:not-reversed #:not-hidden #:not-crossed-out))
+   #:not-reversed #:not-hidden #:not-crossed-out
+
+   ;; unicode
+   #:char-width #:string-width #:string-graphemes #:truncate-string #:truncate-string-start
+   #:truncate-string-centered #:truncate-string-aligned #:pad-string
+
+   ;; text: styled graphemes and masked strings
+   #:styled-grapheme #:styled-grapheme-p #:styled-grapheme-symbol #:styled-grapheme-style
+   #:styled-grapheme= #:styled-grapheme-whitespace-p
+   #:masked #:masked-p #:masked-mask-char #:masked-value
+
+   ;; text: spans, lines and texts
+   #:span #:span-p #:span-content #:span-style #:span-with-content #:span= #:span-width #:span-string
+   #:span-styled-graphemes #:span-form #:ensure-span #:span-add
+   #:line #:line-p #:line-spans #:line-style #:line-alignment #:line= #:line-with-spans
+   #:line-width #:line-string #:line-styled-graphemes #:line-push-span #:line-extend
+   #:line-form #:ensure-line #:line-add-line
+   #:text #:text-p #:text-lines #:text-style #:text-alignment #:text= #:text-width
+   #:text-height #:text-push-line #:text-push-span #:text-extend #:text-add-text #:text-form
+   #:ensure-text
+   #:with-alignment #:left-aligned #:centered #:right-aligned
+   #:display-string #:to-span #:to-line #:to-text))

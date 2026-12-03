@@ -290,9 +290,13 @@ or a list of them (added), or a property list of arguments for STYLE, such as (:
             (logandc2 (style-add-modifier style) bits)
             (logior (style-sub-modifier style) bits))))
 
-(defun patch-style (style other)
-  "Apply OTHER on top of STYLE: colors set in OTHER win, and its modifiers are added or
-removed. Ratatui's Style::patch. OTHER is a style designator."
+(defgeneric patch-style (object other)
+  (:documentation "Apply OTHER (a style designator) on top of the style of OBJECT: colors set
+in OTHER win, and its modifiers are added or removed. For a style, Ratatui's Style::patch and
+the result is a style; spans, lines and texts have methods that return a copy of themselves
+with the patched style (Ratatui's Span::patch_style and friends)."))
+
+(defmethod patch-style ((style style) other)
   (let ((other (ensure-style other)))
     (%style (or (style-fg other) (style-fg style))
             (or (style-bg other) (style-bg style))

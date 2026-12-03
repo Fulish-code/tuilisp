@@ -6,17 +6,25 @@ layout and a catalogue of composable widgets. This is not a line-by-line transla
 and observable behaviour are kept (the same test cases must produce the same buffer), but the API is
 idiomatic Lisp (CLOS, generic functions, macros, the REPL).
 
+TUILISP is meant to be a real library for real programs, not a curiosity: it must run on every
+serious Common Lisp, including [Mezzano](https://github.com/froggey/Mezzano), a Lisp operating
+system with no C FFI, no POSIX and no classic terminal. This shapes the architecture: a portable,
+dependency-free core and separate, pluggable backends.
+
 ## Starting decisions
 
 | Topic | Decision | Reason |
 |---|---|---|
-| Target implementation | SBCL 2.x first; CCL and ECL later | SBCL ships `sb-unicode` and `sb-posix` and is fast |
-| Build system | ASDF: `tuilisp` and `tuilisp/tests`, more subsystems when needed | De facto standard |
-| Dependencies | Quicklisp; kept minimal: `cffi` (console), `fiveam` (tests) | Easy to distribute |
+| Target implementations | SBCL, CCL, ECL and Mezzano; SBCL is the development platform | A library for every serious Common Lisp |
+| Portability rule | The core (`tuilisp`) is portable ANSI Common Lisp: no `sb-*` or other implementation packages, no FFI, no reader conditionals for specific implementations | It must load unchanged on Mezzano |
+| Dependencies | The core has **none**. Backends may have their own (e.g. `cffi` for the ANSI backend); `fiveam` is test-only | Easy to load anywhere, including Mezzano |
+| Build system | ASDF: `tuilisp` (core), `tuilisp/tests`, and one system per backend (`tuilisp-ansi`, `tuilisp-mezzano`…) | Platform code stays out of the core |
+| Unicode data | Generated from the exact crates Ratatui uses (`unicode-width` 0.2.2, `unicode-segmentation` 1.13.3), not from the implementation | Same widths and graphemes everywhere, matching Ratatui |
+| Quality bar | Stable documented API, semantic versioning, deprecation before removal from 1.0 on | Programs must be able to depend on it |
 | Tests | FiveAM plus our own buffer comparison helpers | Port Ratatui's tests almost verbatim |
 | Reference version | **Ratatui v0.30.2** (`ratatui-core` 0.1.2, `ratatui-widgets` 0.3.2, June 2026) | A fixed target |
 | License | MIT, including Ratatui's MIT notice | Compatibility and attribution |
-| Platforms | Windows (VT console) and Linux/macOS (termios) | Development happens on Windows |
+| Platforms | Windows (VT console), Linux/macOS (termios), Mezzano (native window) | Development happens on Windows |
 | Packages | One public package, `tuilisp`, split into one source file per module | Simple to start with; can split later |
 
 ## Module map
@@ -27,13 +35,15 @@ idiomatic Lisp (CLOS, generic functions, macros, the REPL).
 | `style::{Color, Modifier, Style, Stylize}`, `style::palette` | `style` |
 | `text::{Span, Line, Text, Masked}` + `unicode-width` / `unicode-segmentation` | `unicode`, `text` |
 | `buffer::{Buffer, Cell}`, `buffer::diff` | `buffer` |
-| `backend::{Backend, TestBackend}`, `ratatui-crossterm` | `backend`, `backend-test`, `backend-ansi` |
+| `backend::{Backend, TestBackend}` | `backend`, `backend-test` (core) |
+| `ratatui-crossterm` | system `tuilisp-ansi` (Windows, Linux, macOS) |
+| — | system `tuilisp-mezzano` (native Mezzano backend) |
 | `terminal::{Terminal, Frame, Viewport}` | `terminal` |
 | `layout::{Layout, Constraint, Flex}` + `kasuari` (Cassowary) | `layout`, `cassowary` |
 | `widgets::{Widget, StatefulWidget}`, `WidgetRef` | generic functions `render` / `render-stateful` |
 | `ratatui-widgets` (Block, Paragraph, List, Table…) | `widgets/*` |
 | `symbols::*`, including `symbols::merge` | `symbols` |
-| *crossterm* events (keyboard, mouse) | `input` (Ratatui delegates this; we need our own) |
+| *crossterm* events (keyboard, mouse) | event protocol in the core; readers in each backend system |
 
 See [docs/ratatui-notes.md](docs/ratatui-notes.md) for the source files and test counts behind each phase.
 
@@ -72,7 +82,8 @@ See [docs/ratatui-notes.md](docs/ratatui-notes.md) for the source files and test
 
 - Column width per grapheme: a table generated from the Unicode data files (generator script in the
   repo), matching `unicode-width` ≥ 0.2 as Ratatui uses it.
-- Grapheme segmentation (`sb-unicode:graphemes` on SBCL, a portable layer for other implementations).
+- Grapheme segmentation: our own UAX #29 implementation, with property tables generated from
+  `unicode-segmentation` (no dependency on `sb-unicode`, so the core stays portable Common Lisp).
 - `span`, `line` (with alignment), `text` (with alignment and its own style), masked text.
 - Automatic conversion from strings and lists; `width`, `height`, iteration over styled graphemes.
 - Truncation and padding that respect wide characters (as `unicode-truncate` does).
@@ -80,6 +91,10 @@ See [docs/ratatui-notes.md](docs/ratatui-notes.md) for the source files and test
   remaining `Stylize` tests from phase 1.
 
 **Done when:** widths are right for ASCII, CJK, emoji and combining marks; the `text` tests are ported.
+
+**Status:** done. The tests that render into a `Buffer` (the `widget` modules of `span.rs`, `line.rs`
+and `text.rs`) and `buffer/cell_width.rs` (halfwidth katakana marks) move to phase 3; the helpers
+`render_with_alignment` and `spans_after_width` move to phases 3 and 7 with the rendering code.
 
 ## Phase 3 — Buffer (v0.3.0)
 
@@ -94,13 +109,23 @@ See [docs/ratatui-notes.md](docs/ratatui-notes.md) for the source files and test
 
 ## Phase 4 — Terminal and backends (v0.4.0) — first real "hello world"
 
+In the core (portable, no dependencies):
+
 - Backend protocol as generic functions: `backend-draw`, `hide-cursor`, `show-cursor`,
   `cursor-position`, `set-cursor-position`, `clear`, `clear-region`, `backend-size`, `window-size`, `flush`.
+  It must not assume a byte stream or escape sequences: a backend may draw pixels (Mezzano).
 - `test-backend`: an in-memory buffer for tests.
-- `ansi-backend`: VT sequences (cursor movement, SGR with 16/256/RGB colours, modifiers), avoiding
-  repeated sequences.
-- Raw mode and the alternate screen: termios (`sb-posix`/CFFI) on Unix; `SetConsoleMode` with
-  `ENABLE_VIRTUAL_TERMINAL_PROCESSING` on Windows.
+- An ANSI/VT sequence writer over any character stream (cursor movement, SGR with 16/256/RGB
+  colours, modifiers, avoiding repeated sequences). Pure Lisp, so it also serves terminal
+  emulators such as Mezzano's xterm widget and network connections (telnet/SSH servers).
+
+In the separate system `tuilisp-ansi` (may depend on CFFI):
+
+- Raw mode and the alternate screen: termios on Unix; `SetConsoleMode` with
+  `ENABLE_VIRTUAL_TERMINAL_PROCESSING` on Windows. Implementation-specific code lives only here.
+
+In the core again:
+
 - `terminal`: double buffer, `draw` with a `frame`, diff and flush, cursor, automatic resize.
 - `frame`: `render-widget`, `render-stateful-widget`, `set-cursor-position`, `area`, frame counter.
 - Viewports: fullscreen, inline and fixed; `insert-before`.
@@ -110,18 +135,25 @@ See [docs/ratatui-notes.md](docs/ratatui-notes.md) for the source files and test
 **Done when:** an example draws styled text in Windows Terminal and on Linux and leaves the console
 intact when it exits, even after an error.
 
-## Phase 5 — Input events (v0.5.0)
+## Phase 5 — Input events and the Mezzano backend (v0.5.0)
 
-Ratatui leaves this to crossterm; we need our own layer.
+Ratatui leaves input to crossterm; we need our own layer. This phase also adds the second real
+platform, which proves that the backend and event protocols do not leak terminal assumptions.
 
-- Non-blocking reads with a timeout (`poll-event`, `read-event`).
-- Unix: escape sequence parser (keys, modifiers, optional kitty protocol), SGR mouse, bracketed paste,
-  focus; resize through `SIGWINCH`.
-- Windows: `ReadConsoleInputW` (keys, mouse, resize).
-- One event representation for both: `key-event` (code, modifiers, kind), `mouse-event`, `resize-event`.
+- Core: one event representation for every backend: `key-event` (code, modifiers, kind),
+  `mouse-event`, `resize-event`, `paste-event`, `focus-event`; event source protocol with
+  non-blocking reads and a timeout (`poll-event`, `read-event`).
+- Core: escape sequence parser (keys, modifiers, optional kitty protocol, SGR mouse, bracketed
+  paste, focus), pure Lisp over a character stream.
+- `tuilisp-ansi`: Unix input (raw stdin, resize through `SIGWINCH`) and Windows input
+  (`ReadConsoleInputW`: keys, mouse, resize).
+- `tuilisp-mezzano`: a native backend that draws cells into a Mezzano window with its fonts
+  (no escape sequences) and turns compositor events (keys, mouse, window resize) into our events.
+  Check that Mezzano's fonts agree with our width tables for wide characters.
 - A minimal application loop example (a counter driven by keys).
 
-**Done when:** the interactive example responds to the keyboard, the mouse and resizing on both platforms.
+**Done when:** the interactive example responds to the keyboard, the mouse and resizing on Windows,
+Linux and Mezzano (run in QEMU).
 
 ## Phase 6 — Layout (v0.6.0) — the riskiest part
 
@@ -186,7 +218,9 @@ What Lisp brings that Rust does not:
 
 - Performance: profile with `sb-sprof`, cut allocation in `buffer-diff` and the ANSI flush, type
   declarations on the hot path. Target: 60 fps on a 200×60 terminal.
-- Portability: test on CCL and ECL; isolate what is SBCL-specific.
+- Portability: the test suite passes on SBCL, CCL and ECL in CI and on Mezzano (in QEMU) for the
+  release; the core still has no implementation-specific code and no dependencies.
+- API review: every exported symbol documented, the names settled, deprecation policy written down.
 - Documentation: reference manual, tutorial (the counter, a to-do list), a "from Ratatui to TUILISP" guide.
 - Gallery of examples ported from Ratatui (demo, demo2, gauge, table, chart, canvas, inline, popup…).
 - Publish on Quicklisp and ocicl.
@@ -199,11 +233,13 @@ What Lisp brings that Rust does not:
 
 1. **Layout solver (phase 6).** Matching Ratatui's rounding exactly needs a faithful Cassowary.
    Mitigation: port the tests first and work against them.
-2. **Windows console (phases 4 and 5).** Raw mode, events and resizing behave differently from Unix.
+2. **Portability and Mezzano.** Anything implementation-specific in the core would lock out Mezzano.
+   Mitigation: the portability rule above, CCL and ECL in CI, and a Mezzano run per release.
+3. **Windows console (phases 4 and 5).** Raw mode, events and resizing behave differently from Unix.
    Mitigation: test on Windows from day one and run CI on both platforms.
-3. **Character width.** Emoji and ZWJ sequences vary between terminals. Mitigation: follow
+4. **Character width.** Emoji and ZWJ sequences vary between terminals. Mitigation: follow
    `unicode-width`'s rules exactly so we match Ratatui.
-4. **Diff and flush performance** with a lot of consing. Mitigation: measure from phase 4 on.
+5. **Diff and flush performance** with a lot of consing. Mitigation: measure from phase 4 on.
 
 ## Dependency order
 

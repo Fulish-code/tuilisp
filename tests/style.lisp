@@ -1,7 +1,9 @@
 ;;;; tests/style.lisp
 ;;;;
-;;;; Ported from ratatui-core/src/style.rs and style/stylize.rs. The stylize tests on strings
-;;;; and numbers (which produce spans) wait for phase 2; serde is not ported.
+;;;; Ported from ratatui-core/src/style.rs and style/stylize.rs, including the tests that style
+;;;; strings, characters and numbers (which produce spans, added in phase 2). Serde is not
+;;;; ported, and neither are the Debug formatting tests of ColorDebug (the forms of STYLE-FORM
+;;;; replace them).
 
 (in-package #:tuilisp/tests)
 
@@ -163,3 +165,85 @@
   (is (equalp (style :bg :black :fg :black
                      :add-modifier '(:underlined :bold :dim :slow-blink :reversed :crossed-out))
               (reversed (crossed-out (slow-blink (dim (underlined (bold (black (on-black (style))))))))))))
+
+;;; Styling strings, characters and numbers gives spans (phase 2)
+
+(test str-styled
+  (is (equalp (style) (style-of "hello")))
+  (is (span= (span "hello" (style :fg :cyan)) (restyle "hello" (style :fg :cyan))))
+  (do-cases ((f expected)
+             (#'black :black) (#'red :red) (#'green :green) (#'yellow :yellow)
+             (#'blue :blue) (#'magenta :magenta) (#'cyan :cyan) (#'gray :gray)
+             (#'dark-gray :dark-gray) (#'light-red :light-red) (#'light-green :light-green)
+             (#'light-yellow :light-yellow) (#'light-blue :light-blue)
+             (#'light-magenta :light-magenta) (#'light-cyan :light-cyan) (#'white :white))
+    (is (span= (span "hello" (style :fg expected)) (funcall f "hello")))
+    (is (span= (funcall f (span "hello")) (funcall f "hello"))))
+  (do-cases ((f expected)
+             (#'on-black :black) (#'on-red :red) (#'on-green :green) (#'on-yellow :yellow)
+             (#'on-blue :blue) (#'on-magenta :magenta) (#'on-cyan :cyan) (#'on-gray :gray)
+             (#'on-dark-gray :dark-gray) (#'on-light-red :light-red)
+             (#'on-light-green :light-green) (#'on-light-yellow :light-yellow)
+             (#'on-light-blue :light-blue) (#'on-light-magenta :light-magenta)
+             (#'on-light-cyan :light-cyan) (#'on-white :white))
+    (is (span= (span "hello" (style :bg expected)) (funcall f "hello")))
+    (is (span= (funcall f (span "hello")) (funcall f "hello"))))
+  (do-cases ((f modifier)
+             (#'bold :bold) (#'dim :dim) (#'italic :italic) (#'underlined :underlined)
+             (#'slow-blink :slow-blink) (#'rapid-blink :rapid-blink) (#'reversed :reversed)
+             (#'hidden :hidden) (#'crossed-out :crossed-out))
+    (is (span= (span "hello" (style :add-modifier modifier)) (funcall f "hello"))))
+  (do-cases ((f modifier)
+             (#'not-bold :bold) (#'not-dim :dim) (#'not-italic :italic)
+             (#'not-underlined :underlined) (#'not-slow-blink :slow-blink)
+             (#'not-rapid-blink :rapid-blink) (#'not-reversed :reversed)
+             (#'not-hidden :hidden) (#'not-crossed-out :crossed-out))
+    (is (span= (span "hello" (style :sub-modifier modifier)) (funcall f "hello"))))
+  (is (span= (reset-style (span "hello")) (reset-style "hello"))))
+
+(test string-styled
+  ;; Rust distinguishes str, String and Cow<str>; a Lisp string is all of them
+  (let ((s (copy-seq "hello")))
+    (is (equalp (style) (style-of s)))
+    (is (span= (span "hello" (style :fg :cyan)) (restyle s (style :fg :cyan))))
+    (is (span= (red (span "hello")) (red s)))
+    (is (span= (on-black (span "hello")) (on-black s)))
+    (is (span= (not-bold (span "hello")) (not-bold s)))
+    (is (span= (reset-style (span "hello")) (reset-style s))))
+  (is (equal '("aa" "bb")
+             (mapcar #'span-content (mapcar #'red (mapcar (lambda (s) (format nil "~A~A" s s))
+                                                          '("a" "b")))))))
+
+(test other-primitives-styled
+  (is (span= (red "a") (red (code-char 97))))
+  (do-cases ((value text)
+             (0.1 "0.1") (0.1d0 "0.1") (0 "0") (-5 "-5") (255 "255") (1000000 "1000000")
+             (1.5e10 "15000000000") (2.5 "2.5") (-0.25 "-0.25") (3.0 "3") (1/3 "1/3"))
+    (is (span= (red text) (red value)))))
+
+(test reset-of-a-styled-string
+  (is (span= (span "hello" (style-reset))
+             (reset-style (underlined (bold (light-red (on-cyan "hello"))))))))
+
+(test string-fg
+  (is (span= (span "hello" (style :fg :cyan)) (cyan "hello"))))
+
+(test string-bg
+  (is (span= (span "hello" (style :bg :cyan)) (on-cyan "hello"))))
+
+(test string-color-modifier
+  (is (span= (span "hello" (style :fg :cyan :add-modifier :bold)) (bold (cyan "hello")))))
+
+(test string-fg-bg
+  (is (span= (span "hello" (style :fg :cyan :bg :cyan)) (on-cyan (cyan "hello")))))
+
+(test string-repeated-attributes
+  ;; the last one set wins
+  (is (span= (span "hello" (style :bg :cyan)) (on-cyan (on-red "hello"))))
+  (is (span= (span "hello" (style :fg :cyan)) (cyan (red "hello")))))
+
+(test string-all-chained
+  (is (span= (span "hello" (style :bg :black :fg :black
+                                  :add-modifier '(:underlined :bold :dim :slow-blink :reversed
+                                                  :crossed-out)))
+             (reversed (crossed-out (slow-blink (dim (underlined (bold (black (on-black "hello")))))))))))

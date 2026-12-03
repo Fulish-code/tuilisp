@@ -9,7 +9,7 @@
 ;;;;   (bold (fg (style) :red))            ; a style
 ;;;;   (on-blue (red (style)))             ; the same with color shorthands
 ;;;;
-;;;; Strings, numbers and characters turn into spans when styled (phase 2).
+;;;; Strings, numbers and characters turn into spans when styled (see text.lisp).
 
 (in-package #:tuilisp)
 
