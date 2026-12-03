@@ -10,7 +10,11 @@
   :serial t
   :pathname "src/"
   :components ((:file "package")
-               (:file "version"))
+               (:file "version")
+               (:file "geometry")
+               (:file "palette-data")
+               (:file "style")
+               (:file "stylize"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
 (defsystem "tuilisp/tests"
@@ -22,7 +26,10 @@
   :pathname "tests/"
   :components ((:file "package")
                (:file "suite")
-               (:file "version"))
+               (:file "version")
+               (:file "geometry")
+               (:file "color")
+               (:file "style"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)
                (error "TUILISP tests failed."))))

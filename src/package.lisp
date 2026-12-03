@@ -3,4 +3,60 @@
 (defpackage #:tuilisp
   (:use #:cl)
   (:documentation "Immediate-mode terminal user interfaces, modelled on Ratatui.")
-  (:export #:version))
+  (:export
+   ;; version
+   #:version
+
+   ;; geometry: types and constants
+   #:+u16-max+ #:u16 #:horizontal-alignment #:vertical-alignment #:direction
+   #:direction-perpendicular
+
+   ;; geometry: pos
+   #:pos #:pos-p #:pos-x #:pos-y #:pos-origin #:pos-max
+   #:pos-offset #:pos-subtract-offset #:pos-to-offset #:pos-from-rect
+
+   ;; geometry: size
+   #:size #:size-p #:size-width #:size-height #:size-zero #:size-max #:size-area
+   #:size-from-rect
+
+   ;; geometry: margin and offset
+   #:margin #:margin-p #:margin-horizontal #:margin-vertical
+   #:offset #:offset-p #:offset-x #:offset-y #:offset-zero #:offset-min #:offset-max
+   #:offset-negate
+
+   ;; geometry: rect
+   #:rect #:rect-p #:rect-x #:rect-y #:rect-width #:rect-height
+   #:rect-zero #:rect-max #:rect-from-pos-size #:rect-from-size
+   #:rect-area #:rect-empty-p #:rect-left #:rect-right #:rect-top #:rect-bottom
+   #:rect-pos #:rect-size #:rect-inner #:rect-outer #:rect-offset #:rect-subtract-offset
+   #:rect-resize #:rect-union #:rect-intersection #:rect-intersects-p #:rect-contains-p
+   #:rect-clamp #:rect-rows #:rect-columns #:rect-positions #:do-rect-positions
+
+   ;; colors
+   #:color #:color-p #:rgb #:rgb-p #:rgb-r #:rgb-g #:rgb-b
+   #:indexed #:indexed-p #:indexed-index
+   #:color-from-u32 #:color-string #:color-form #:parse-color #:ensure-color
+   #:color-parse-error #:color-parse-error-input
+   #:tailwind #:material
+
+   ;; modifiers
+   #:modifier #:ensure-modifier #:modifier-names #:modifier-string #:+all-modifiers+
+
+   ;; styles
+   #:style #:style-p #:style-fg #:style-bg #:style-underline-color
+   #:style-add-modifier #:style-sub-modifier
+   #:style-reset #:style-form #:ensure-style #:style-has-modifier-p #:style-with
+   #:style-add-modifiers #:style-remove-modifiers #:patch-style
+
+   ;; styling protocol and shorthands
+   #:style-of #:restyle
+   #:fg #:bg #:underline-color #:add-modifier #:remove-modifier #:reset-style
+   #:black #:red #:green #:yellow #:blue #:magenta #:cyan #:gray #:dark-gray
+   #:light-red #:light-green #:light-yellow #:light-blue #:light-magenta #:light-cyan #:white
+   #:on-black #:on-red #:on-green #:on-yellow #:on-blue #:on-magenta #:on-cyan #:on-gray
+   #:on-dark-gray #:on-light-red #:on-light-green #:on-light-yellow #:on-light-blue
+   #:on-light-magenta #:on-light-cyan #:on-white
+   #:bold #:dim #:italic #:underlined #:slow-blink #:rapid-blink #:reversed #:hidden
+   #:crossed-out
+   #:not-bold #:not-dim #:not-italic #:not-underlined #:not-slow-blink #:not-rapid-blink
+   #:not-reversed #:not-hidden #:not-crossed-out))

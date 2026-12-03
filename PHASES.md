@@ -50,6 +50,8 @@ See [docs/ratatui-notes.md](docs/ratatui-notes.md) for the source files and test
 
 **Done when:** `(asdf:test-system "tuilisp")` passes locally and in CI with a trivial test.
 
+**Status:** done.
+
 ## Phase 1 — Primitives: geometry and style (v0.1.0)
 
 - `position`, `size`, `margin`, `offset`, `rect` (immutable structures), `alignment`, `direction`.
@@ -64,6 +66,8 @@ See [docs/ratatui-notes.md](docs/ratatui-notes.md) for the source files and test
 
 **Done when:** Ratatui's `Rect`, `Style` and `Color` tests are ported and pass.
 
+**Status:** done. Tests that need spans or the layout system move to phases 2 and 6.
+
 ## Phase 2 — Unicode and text (v0.2.0)
 
 - Column width per grapheme: a table generated from the Unicode data files (generator script in the
@@ -72,6 +76,8 @@ See [docs/ratatui-notes.md](docs/ratatui-notes.md) for the source files and test
 - `span`, `line` (with alignment), `text` (with alignment and its own style), masked text.
 - Automatic conversion from strings and lists; `width`, `height`, iteration over styled graphemes.
 - Truncation and padding that respect wide characters (as `unicode-truncate` does).
+- `style-of` / `restyle` methods for strings, characters and numbers (they become spans), with the
+  remaining `Stylize` tests from phase 1.
 
 **Done when:** widths are right for ASCII, CJK, emoji and combining marks; the `text` tests are ported.
 

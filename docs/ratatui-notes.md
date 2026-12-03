@@ -143,3 +143,44 @@ port them.
 `calendar-explorer`, `colors-rgb`, `color-explorer`, `modifiers`, `flex`, `constraints`,
 `constraint-explorer`, `mouse-drawing`, `custom-widget`, `panic`, `hyperlink`, `weather`,
 `volatility-surface`. Skip the ones about Rust ecosystem integration (`async-github`, `tracing`).
+
+## Porting decisions
+
+Choices made while porting, so later phases stay consistent.
+
+### Phase 1 — geometry and style
+
+- **Names.** Ratatui's `Position` is `pos` (`position` is a standard Common Lisp function).
+  `Size`, `Margin`, `Offset` and `Rect` keep their names: `size`, `margin`, `offset`, `rect`.
+  Constructors have the type's name: `(rect 1 2 3 4)`, `(pos 1 2)`.
+- **Values are immutable** structures with read-only slots; operations return new values.
+  Compare them with `equalp`.
+- **Saturating u16 arithmetic** exactly as in Ratatui 0.30: `(rect x y w h)` truncates the size
+  so that the rect stays inside 0–65535, and offsets clamp instead of overflowing.
+- **Operators become named functions**: `Rect + Offset` is `rect-offset`, `Rect - Offset` is
+  `rect-subtract-offset` (likewise `pos-offset`, `pos-subtract-offset`), `-offset` is `offset-negate`.
+- **Iterators become lists** (`rect-rows`, `rect-columns`, `rect-positions`); iterating backwards is
+  `reverse`. `do-rect-positions` walks positions without consing.
+- **Display vs Debug.** `princ` gives Ratatui's `Display` text (`"3x4+1+2"`); `prin1` gives an
+  unreadable `#<RECT 3x4+1+2>`.
+- **Alignment and direction** are keywords: `:left`/`:center`/`:right`, `:top`/`:center`/`:bottom`,
+  `:horizontal`/`:vertical`.
+- **Colors** are keywords for the named colors (`:dark-gray`), `(rgb r g b)` and `(indexed i)`.
+  `color-string` is Ratatui's `Display`; `parse-color` its `FromStr` (returns `nil` on failure);
+  `ensure-color` accepts any designator (string, `(r g b)` list or vector) and signals
+  `color-parse-error`.
+- **Modifiers** are integer bit masks with the same bits as Ratatui, built from keywords with
+  `(modifier :bold :italic)`. Wherever a modifier is expected, a keyword or a list also works.
+- **Styles** are made with `(style :fg :red :add-modifier '(:bold :italic))`. `style-form` gives the
+  form that rebuilds a style; it replaces Ratatui's `Debug` output in the tests.
+  `ensure-style` plays the role of the `From<...> for Style` conversions.
+- **Stylize** is two generic functions, `style-of` and `restyle`; every shorthand (`fg`, `bg`,
+  `bold`, `not-bold`, `red`, `on-red`, `reset-style`…) works on anything that has methods for
+  them. The styled object comes **first**: `(fg x :red)`, `(add-modifier x :bold :italic)`.
+  `reset` is named `reset-style` to avoid a too generic name.
+- **Palettes**: `(tailwind :slate 500)` and `(material :red :a200)`, generated from Ratatui's source
+  by `scripts/gen-palettes.py`.
+- **Not ported**: HSL/HSLuv conversions (Ratatui's optional `palette` feature), `anstyle`
+  conversions and serde.
+- **Waiting for later phases**: the `Stylize` tests on strings, numbers and characters (they produce
+  spans, phase 2) and the `Rect` tests that use `Layout` (`centered`, `layout`, phase 6).
