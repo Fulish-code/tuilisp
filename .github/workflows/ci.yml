@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: SBCL on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install SBCL (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y sbcl
+
+      - name: Install SBCL (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          choco install sbcl -y --no-progress
+          echo "C:/Program Files/Steel Bank Common Lisp" >> "$GITHUB_PATH"
+
+      - name: Install Quicklisp
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/quicklisp.lisp" https://beta.quicklisp.org/quicklisp.lisp
+          sbcl --non-interactive --load "$RUNNER_TEMP/quicklisp.lisp" --eval '(quicklisp-quickstart:install)'
+
+      - name: Run tests
+        run: sbcl --non-interactive --load scripts/run-tests.lisp

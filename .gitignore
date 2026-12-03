@@ -1,0 +1,20 @@
+# Reference checkout of Ratatui (read-only, not part of the project)
+/.ref/
+
+# Local state files
+RETOMAR.md
+
+# Compiled Lisp files
+*.fasl
+*.fas
+*.lib
+*.o
+*.dx64fsl
+*.x86f
+
+# Editors and OS
+*~
+\#*\#
+.#*
+.DS_Store
+Thumbs.db
