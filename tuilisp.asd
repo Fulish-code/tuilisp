@@ -4,7 +4,7 @@
   :description "Immediate-mode terminal user interfaces for Common Lisp, modelled on Ratatui."
   :author "Fulish-code"
   :license "MIT"
-  :version "0.1.0"
+  :version "0.2.0"
   :homepage "https://github.com/Fulish-code/tuilisp"
   :depends-on ()
   :serial t
