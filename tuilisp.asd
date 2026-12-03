@@ -10,6 +10,7 @@
   :serial t
   :pathname "src/"
   :components ((:file "package")
+               (:file "utils")
                (:file "version")
                (:file "geometry")
                (:file "palette-data")
@@ -34,6 +35,7 @@
                (:file "geometry")
                (:file "color")
                (:file "style")
+               (:file "float")
                (:file "unicode")
                (:file "span")
                (:file "line")

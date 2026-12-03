@@ -50,31 +50,97 @@ and the empty piece after a final LF."
                         (setf start end)))))
     (nreverse lines)))
 
+(defun least-positive-normalized (float)
+  "The least positive normalized float of the same format as FLOAT."
+  (typecase float
+    (long-float least-positive-normalized-long-float)
+    (double-float least-positive-normalized-double-float)
+    (single-float least-positive-normalized-single-float)
+    (t least-positive-normalized-short-float)))
+
+(defun shortest-float-digits (float)
+  "The shortest decimal digits that read back as FLOAT, a positive finite float, as two values:
+a string of digits and the decimal exponent K, so that the value is 0.DIGITS * 10^K. When
+several shortest digit strings exist, the one closest to FLOAT. This is the free-format
+algorithm of Steele & White and Burger & Dybvig (\"Printing Floating-Point Numbers Quickly and
+Accurately\"), in exact integer arithmetic: it does not use the printer or the reader."
+  (let ((precision (float-digits float))
+        (f 0) (e 0) (emin 0))
+    ;; The exponent of the unit in the last place of the least normalized float (the least
+    ;; normalized float is 2^k, and k is also the exponent of its first digit).
+    (let ((least (rational (least-positive-normalized float))))
+      (setf emin (- (- 1 (integer-length (denominator least))) (1- precision))))
+    (multiple-value-setq (f e) (integer-decode-float float))
+    (when (< float (least-positive-normalized float))
+      ;; Denormal: implementations disagree on how INTEGER-DECODE-FLOAT scales it.
+      (setf e emin
+            f (* (rational float) (expt 2 (- emin)))))
+    (let* ((even (evenp f))
+           ;; Below a power of two the gap to the previous float is half as big.
+           (unequal (and (= f (expt 2 (1- precision))) (> e emin)))
+           (r 0) (s 0) (m+ 0) (m- 0)
+           (k (ceiling (* (+ (integer-length f) e -1) 30103) 100000))
+           (digits (make-string-output-stream)))
+      (if (>= e 0)
+          (let ((be (expt 2 e)))
+            (if unequal
+                (setf r (* f be 4) s 4 m+ (* be 2) m- be)
+                (setf r (* f be 2) s 2 m+ be m- be)))
+          (if unequal
+              (setf r (* f 4) s (* (expt 2 (- e)) 4) m+ 2 m- 1)
+              (setf r (* f 2) s (* (expt 2 (- e)) 2) m+ 1 m- 1)))
+      ;; Scale so that 0.1 <= (r + m+) / s < 1, then fix the estimate of K.
+      (if (>= k 0)
+          (setf s (* s (expt 10 k)))
+          (let ((scale (expt 10 (- k))))
+            (setf r (* r scale) m+ (* m+ scale) m- (* m- scale))))
+      (loop
+        (let ((high (+ r m+)))
+          (cond ((if even (>= high s) (> high s))
+                 (setf s (* s 10))
+                 (incf k))
+                ((if even (< (* high 10) s) (<= (* high 10) s))
+                 (setf r (* r 10) m+ (* m+ 10) m- (* m- 10))
+                 (decf k))
+                (t (return)))))
+      (loop
+        (multiple-value-bind (d rest) (floor (* r 10) s)
+          (setf r rest
+                m+ (* m+ 10)
+                m- (* m- 10))
+          (let ((low (if even (<= r m-) (< r m-)))
+                (high (if even (>= (+ r m+) s) (> (+ r m+) s))))
+            (cond ((and (not low) (not high))
+                   (write-char (digit-char d) digits))
+                  (t
+                   (write-char (digit-char (cond ((and low (not high)) d)
+                                                 ((and high (not low)) (1+ d))
+                                                 ;; Like Rust, an exact tie rounds up
+                                                 ;; (Python's repr rounds it to even).
+                                                 ((< (* r 2) s) d)
+                                                 (t (1+ d))))
+                               digits)
+                   (return))))))
+      (values (get-output-stream-string digits) k))))
+
 (defun float-display-string (float)
   "FLOAT as Rust's Display prints it: the shortest digits that read back the same, without an
-exponent and without a trailing \".0\"."
-  (let* ((*read-default-float-format* (if (typep float 'double-float) 'double-float 'single-float))
-         (negative (minusp float))
-         (printed (prin1-to-string (abs float)))
-         (e (position-if (lambda (c) (member c '(#\e #\E #\d #\D #\f #\F #\s #\S #\l #\L)))
-                         printed))
-         (mantissa (subseq printed 0 e))
-         (exponent (if e (parse-integer printed :start (1+ e)) 0))
-         (dot (or (position #\. mantissa) (length mantissa)))
-         (digits (remove #\. mantissa))
-         (point (+ dot exponent))
-         (text (cond ((<= point 0)
-                      (concatenate 'string "0." (make-string (- point) :initial-element #\0)
-                                   digits))
-                     ((>= point (length digits))
-                      (concatenate 'string digits
-                                   (make-string (- point (length digits)) :initial-element #\0)))
-                     (t (concatenate 'string (subseq digits 0 point) "." (subseq digits point))))))
-    (when (find #\. text)
-      (setf text (string-right-trim "0" text))
-      (setf text (string-right-trim "." text)))
-    (when (string= text "") (setf text "0"))
-    (if negative (concatenate 'string "-" text) text)))
+exponent and without a trailing \".0\". Zero prints as \"0\" or \"-0\". Infinities and NaNs
+have no portable representation in Common Lisp and are not supported."
+  (let ((negative (minusp (float-sign float))))
+    (if (zerop float)
+        (if negative "-0" "0")
+        (multiple-value-bind (digits point) (shortest-float-digits (abs float))
+          (let ((text (cond ((<= point 0)
+                             (concatenate 'string "0." (make-string (- point) :initial-element #\0)
+                                          digits))
+                            ((>= point (length digits))
+                             (concatenate 'string digits
+                                          (make-string (- point (length digits))
+                                                       :initial-element #\0)))
+                            (t (concatenate 'string (subseq digits 0 point) "."
+                                            (subseq digits point))))))
+            (if negative (concatenate 'string "-" text) text))))))
 
 (defun display-string (object)
   "OBJECT printed the way Rust's Display would: strings and characters as they are, floats
@@ -114,7 +180,7 @@ not a part of the text hierarchy. Ratatui's StyledGrapheme."
              (not (string= symbol (string (code-char #xA0))))))))
 
 (defmethod print-object ((grapheme styled-grapheme) stream)
-  (print-unreadable-object (grapheme stream :type t)
+  (with-debug-output (grapheme stream)
     (format stream "~S ~S" (styled-grapheme-symbol grapheme)
             (style-form (styled-grapheme-style grapheme)))))
 
@@ -134,7 +200,7 @@ Masked. PRINC prints the masked value; PRIN1 prints the underlying string, like 
 
 (defmethod print-object ((masked masked) stream)
   (if *print-escape*
-      (print-unreadable-object (masked stream :type t)
+      (with-debug-output (masked stream)
         (format stream "~S" (masked-inner masked)))
       (write-string (masked-value masked) stream)))
 
@@ -195,7 +261,7 @@ the style of SPAN. Graphemes that contain a control character are left out."
 
 (defmethod print-object ((span span) stream)
   (if *print-escape*
-      (print-unreadable-object (span stream :type t)
+      (with-debug-output (span stream)
         (format stream "~{~S~^ ~}" (rest (span-form span))))
       (write-string (span-string span) stream)))
 
@@ -286,7 +352,7 @@ the style of LINE and then with the style of each span."
 
 (defmethod print-object ((line line) stream)
   (if *print-escape*
-      (print-unreadable-object (line stream :type t)
+      (with-debug-output (line stream)
         (format stream "~{~S~^ ~}" (rest (line-form line))))
       (dolist (span (line-spans line))
         (write-string (span-string span) stream))))
@@ -387,7 +453,7 @@ are dropped. Ratatui's `Text + Text` and `Text += Text`."
 
 (defmethod print-object ((text text) stream)
   (if *print-escape*
-      (print-unreadable-object (text stream :type t)
+      (with-debug-output (text stream)
         (format stream "~{~S~^ ~}" (rest (text-form text))))
       (format stream "~{~A~^~%~}" (text-lines text))))
 

@@ -43,7 +43,7 @@
 
 (defmethod print-object ((p pos) stream)
   (if *print-escape*
-      (print-unreadable-object (p stream :type t)
+      (with-debug-output (p stream)
         (format stream "~D ~D" (pos-x p) (pos-y p)))
       (format stream "(~D, ~D)" (pos-x p) (pos-y p))))
 
@@ -61,7 +61,7 @@
 
 (defmethod print-object ((s size) stream)
   (if *print-escape*
-      (print-unreadable-object (s stream :type t)
+      (with-debug-output (s stream)
         (format stream "~Dx~D" (size-width s) (size-height s)))
       (format stream "~Dx~D" (size-width s) (size-height s))))
 
@@ -87,7 +87,7 @@
 
 (defmethod print-object ((m margin) stream)
   (if *print-escape*
-      (print-unreadable-object (m stream :type t)
+      (with-debug-output (m stream)
         (format stream "~Dx~D" (margin-horizontal m) (margin-vertical m)))
       (format stream "~Dx~D" (margin-horizontal m) (margin-vertical m))))
 
@@ -102,7 +102,7 @@
 
 (defmethod print-object ((o offset) stream)
   (if *print-escape*
-      (print-unreadable-object (o stream :type t)
+      (with-debug-output (o stream)
         (format stream "~D ~D" (offset-x o) (offset-y o)))
       (format stream "(~D, ~D)" (offset-x o) (offset-y o))))
 
@@ -162,7 +162,7 @@
            (format stream "~Dx~D+~D+~D"
                    (rect-width r) (rect-height r) (rect-x r) (rect-y r))))
     (if *print-escape*
-        (print-unreadable-object (r stream :type t) (body))
+        (with-debug-output (r stream) (body))
         (body))))
 
 (defun rect-zero () (%rect 0 0 0 0))

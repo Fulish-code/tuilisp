@@ -70,13 +70,13 @@
 
 (defmethod print-object ((color rgb) stream)
   (if *print-escape*
-      (print-unreadable-object (color stream :type t)
+      (with-debug-output (color stream)
         (write-string (color-string color) stream))
       (write-string (color-string color) stream)))
 
 (defmethod print-object ((color indexed) stream)
   (if *print-escape*
-      (print-unreadable-object (color stream :type t)
+      (with-debug-output (color stream)
         (write-string (color-string color) stream))
       (write-string (color-string color) stream)))
 
@@ -243,7 +243,7 @@ designators (see ENSURE-MODIFIER). Modifiers in both lists end up removed."
 
 (defmethod print-object ((style style) stream)
   (if *print-escape*
-      (print-unreadable-object (style stream :type t)
+      (with-debug-output (style stream)
         (format stream "~{~S~^ ~}" (rest (style-form style))))
       (format stream "~S" (style-form style))))
 
