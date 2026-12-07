@@ -1,8 +1,8 @@
 ;;;; tests/line.lisp
 ;;;;
 ;;;; Ported from ratatui-core/src/text/line.rs. The tests of the `widget` module (rendering into a
-;;;; Buffer, truncation and alignment of the rendered cells) wait for phase 3; they exercise
-;;;; render_with_alignment, which also needs Rect and Buffer. Rust's iterator and slice tests
+;;;; Buffer, truncation and alignment of the rendered cells) wait for phase 7; they exercise
+;;;; render_with_alignment, which is part of the Widget protocol. Rust's iterator and slice tests
 ;;;; collapse into the list tests below, since a line's spans are a plain list.
 
 (in-package #:tuilisp/tests)

@@ -1,7 +1,7 @@
 ;;;; tests/text.lisp
 ;;;;
 ;;;; Ported from ratatui-core/src/text/text.rs. The `widget` module (rendering into a Buffer)
-;;;; waits for phase 3. Rust's iterator and slice tests collapse into the list tests below,
+;;;; waits for phase 7. Rust's iterator and slice tests collapse into the list tests below,
 ;;;; since the lines of a text are a plain list; `debug_alternate` (pretty-printed Debug) has no
 ;;;; Lisp equivalent, as the forms of TEXT-FORM are printed by the Lisp printer.
 

@@ -256,8 +256,58 @@ Choices made while porting, so later phases stay consistent.
 - **Style protocol.** `patch-style` became a generic function (the style method is unchanged), with
   methods for spans, lines and texts (Rust's `patch_style`). No public name from phase 1 changed.
 - **Not ported / deferred.** The `widget` test modules (rendering into a `Buffer`) and
-  `render_with_alignment` / `spans_after_width` wait for phases 3 and 7; `buffer/cell_width.rs`
-  (halfwidth katakana marks) is phase 3. Rust `format!` width/precision tests (`{span:.4}`), the
+  `render_with_alignment` / `spans_after_width` wait for phase 7, where the `Widget` protocol is
+  (`buffer/cell_width.rs`, halfwidth katakana marks, was ported in phase 3). Rust `format!` width/precision tests (`{span:.4}`), the
   `Debug` text and `debug_alternate`, `width_cjk`, `Cow` / `Into` / iterator trait tests (they
   collapse into list tests) and the `bool` case of `to_text` (Lisp has no boolean type) are not
   ported.
+
+### Phase 3 — buffer
+
+- **Files.** `src/cell.lisp` (`cell.rs`, `cell_width.rs`), `src/buffer.lisp` (`buffer.rs`) and
+  `src/diff.lisp` (`diff.rs`, `Buffer::diff`). The tests are in `tests/{cell,buffer,diff,assert}.lisp`.
+- **Cells and buffers are mutable**, unlike the values of phases 1 and 2: a buffer holds thousands of
+  cells and widgets change them in place. `cell-set-symbol`, `cell-set-fg`, `cell-set-style`... change
+  the cell and return it, so calls nest; `(setf (cell-fg cell) ...)` works as well. `copy-cell` and
+  `copy-buffer` are Rust's `Clone`. Compare with `cell=` and `buffer=` (`equalp` is wrong here: it ignores
+  case in the symbols, and a cell without a symbol equals one with a space, as in Ratatui).
+- **Names.** `(cell "a")` is `Cell::new` and `(cell)` is `Cell::default`/`EMPTY`; `(buffer area)` is
+  `Buffer::empty`, `buffer-filled` is `Buffer::filled`, `buffer-from-lines` is `Buffer::with_lines` (it
+  takes any list of line designators). `Cell::symbol` is `cell-symbol`, and a cell with no symbol
+  shows a space. Rust's public fields are accessors: `cell-fg`, `cell-bg`, `cell-underline-color`,
+  `cell-modifier`, `cell-diff-option`, `buffer-area`, `buffer-content` (a simple-vector, row by row).
+- **Positions.** `buffer-cell` is `Buffer::cell` (`nil` outside the area) and `buffer-ref` is
+  `buf[(x, y)]` (signals `buffer-index-error`, Rust's panic). Both, and the writing functions, take
+  `x` and `y`; `buffer-cell` and `buffer-ref` also accept a `pos`. `buffer-index-of` and `buffer-pos-of`
+  (two values) are global coordinates, offset by the area. The deprecated `get` and `get_mut` are not ported.
+- **Diff options.** `CellDiffOption` is `:none`, `:skip`, `:always-update` or `(:forced-width n)`
+  (type `diff-option`). The `skip` flag that 0.30.1 deprecated is kept, because the diff and the
+  equality still honour it: `cell-skip` and `cell-set-skip`.
+- **Cell width.** `string-cell-width` is `CellWidth for str`: a single ASCII character is one column,
+  otherwise `string-width` plus one column for each halfwidth dakuten and handakuten (U+FF9E, U+FF9F),
+  which `unicode-width` counts as zero. `cell-width` takes the forced width into account.
+- **Writing text.** `buffer-set-stringn` follows Ratatui exactly: graphemes with a control character
+  or zero width are skipped, a grapheme that does not fit stops the line, a wide grapheme goes in the
+  first cell and the cells it covers are reset. `buffer-set-line` patches the style of the line with
+  that of each span. It and `buffer-set-span` accept span and line designators. All return the end position
+  as two values (`set_string`, which returns nothing in Rust, does too).
+- **Diff.** `buffer-diff` returns a list of `(x y cell)` lists in drawing order, instead of the lazy
+  iterator `BufferDiff` (`diff_iter`). The state machine is ported as is: forced widths, `:skip` and the
+  `skip` flag, the extra column of emoji with a variation selector (VS16), and the trailing cells that
+  are redrawn when a wide character with a background or a visible modifier is replaced by narrower
+  content. Mismatched x, y or width signals an error; different heights compare the shared rows.
+- **Debug output.** `buffer-debug-string` is the `Debug` of a buffer (area, text with the cells hidden by
+  wide characters, and the style changes) with Lisp values: colors as `color-string`, areas as `princ`
+  of a rect. `prin1` of a buffer is only `#<BUFFER 5x2+3+4>`; a cell prints its non-default fields.
+- **Test helpers.** `assert-buffer=` (in `tests/assert.lisp`) replaces `assert_buffer_eq!`, which Ratatui
+  deprecated in favour of comparing the debug output: when the buffers differ it reports both with
+  `buffer-debug-string` and lists the changed cells from `buffer-diff`. `buffer-mismatch` returns
+  the text, or `nil`. Test strings with non-ASCII characters are built with `u`, as in phase 2.
+- **Not ported.** `Cell::merge_symbol` (needs `symbols::merge`, phase 7), `Buffer::get`/`get_mut`
+  (deprecated), the `serde` support, `Hash`, and the tests of the `widget` modules of `span.rs`,
+  `line.rs` and `text.rs`, which render through the `Widget` trait (phase 7, with
+  `render_with_alignment` and `spans_after_width`). `diff_iter` is `buffer-diff`.
+- **Extra tests** that Ratatui does not have: `buffer-set-line` and `buffer-set-span` return values and
+  styles, `buffer-resize`, `buffer-reset`, `buffer-filled` and `copy-buffer` independence, `buffer=`,
+  different heights in a diff, `cell-set-diff-option` type checks and the "unexpected way" branch of
+  `assert-buffer=`.

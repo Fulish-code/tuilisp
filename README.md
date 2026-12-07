@@ -3,8 +3,8 @@
 Immediate-mode terminal user interfaces for Common Lisp, modelled on
 [Ratatui](https://ratatui.rs).
 
-> **Status:** early development. Phases 1 and 2 of the [roadmap](PHASES.md) (geometry, styles,
-> Unicode widths and styled text) are done; there is nothing to draw on a terminal yet.
+> **Status:** early development. Phases 1 to 3 of the [roadmap](PHASES.md) (geometry, styles,
+> Unicode widths, styled text and the cell buffer) are done; there is nothing to draw on a terminal yet.
 
 TUILISP rebuilds Ratatui's design in Common Lisp: an immediate-mode renderer with a
 double buffer and diffing, a constraint-based layout system and a catalogue of composable

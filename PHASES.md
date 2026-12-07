@@ -93,8 +93,9 @@ See [docs/ratatui-notes.md](docs/ratatui-notes.md) for the source files and test
 **Done when:** widths are right for ASCII, CJK, emoji and combining marks; the `text` tests are ported.
 
 **Status:** done. The tests that render into a `Buffer` (the `widget` modules of `span.rs`, `line.rs`
-and `text.rs`) and `buffer/cell_width.rs` (halfwidth katakana marks) move to phase 3; the helpers
-`render_with_alignment` and `spans_after_width` move to phases 3 and 7 with the rendering code.
+and `text.rs`) move to phase 7 with the rendering code (`render_with_alignment`,
+`spans_after_width`), since they go through the `Widget` trait; `buffer/cell_width.rs` (halfwidth
+katakana marks) was ported in phase 3.
 
 ## Phase 3 — Buffer (v0.3.0)
 
@@ -106,6 +107,9 @@ and `text.rs`) and `buffer/cell_width.rs` (halfwidth katakana marks) move to pha
 - Test helpers: `buffer-from-lines`, `assert-buffer=` with a readable diff on failure.
 
 **Done when:** the `Buffer`, `Cell` and diff tests (including wide characters) are ported and pass.
+
+**Status:** done. `Cell::merge_symbol` (box drawing merge) moves to phase 7 with `symbols::merge`, and
+so do the span, line and text rendering tests that were left from phase 2.
 
 ## Phase 4 — Terminal and backends (v0.4.0) — first real "hello world"
 
@@ -179,6 +183,9 @@ Linux and Mezzano (run in QEMU).
 - `paragraph`: line wrapping (word wrap and truncation, as `WordWrapper`/`LineTruncator`),
   scrolling, alignment, optional block, `line-count`/`line-width`.
 - `clear` and `fill`.
+
+- Rendering of `span`, `line` and `text` (with the tests left over from phases 2 and 3: the `widget`
+  modules and `Cell::merge_symbol`).
 
 **Done when:** the `Block` and `Paragraph` tests are ported; a demo with panels and scrolling long text.
 

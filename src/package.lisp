@@ -80,4 +80,17 @@
    #:text-height #:text-push-line #:text-push-span #:text-extend #:text-add-text #:text-form
    #:ensure-text
    #:with-alignment #:left-aligned #:centered #:right-aligned
-   #:display-string #:to-span #:to-line #:to-text))
+   #:display-string #:to-span #:to-line #:to-text
+
+   ;; cells
+   #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
+   #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
+   #:cell-set-char #:cell-set-fg #:cell-set-bg #:cell-set-style #:cell-set-skip
+   #:cell-set-diff-option #:cell-style #:cell-reset #:cell-width #:cell=
+
+   ;; buffers
+   #:buffer #:buffer-p #:buffer-area #:buffer-content #:buffer-filled #:copy-buffer
+   #:buffer-from-lines #:buffer= #:buffer-index-error #:buffer-index-error-message
+   #:buffer-index-of #:buffer-pos-of #:buffer-cell #:buffer-ref #:buffer-set-string
+   #:buffer-set-stringn #:buffer-set-line #:buffer-set-span #:buffer-set-style #:buffer-resize
+   #:buffer-reset #:buffer-merge #:buffer-debug-string #:buffer-diff))
