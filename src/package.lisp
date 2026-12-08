@@ -93,4 +93,30 @@
    #:buffer-from-lines #:buffer= #:buffer-index-error #:buffer-index-error-message
    #:buffer-index-of #:buffer-pos-of #:buffer-cell #:buffer-ref #:buffer-set-string
    #:buffer-set-stringn #:buffer-set-line #:buffer-set-span #:buffer-set-style #:buffer-resize
-   #:buffer-reset #:buffer-merge #:buffer-debug-string #:buffer-diff))
+   #:buffer-reset #:buffer-merge #:buffer-debug-string #:buffer-diff
+
+   ;; backends
+   #:clear-type #:backend-draw #:hide-cursor #:show-cursor #:cursor-position
+   #:set-cursor-position #:clear #:clear-region #:backend-size #:window-size #:flush
+   #:append-lines #:restore-terminal
+
+   ;; test backend
+   #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
+   #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines
+   #:test-backend-scrollback-lines #:test-backend-resize
+   #:test-backend-assertion-error #:test-backend-assertion-error-message
+   #:test-backend-assert-lines #:test-backend-assert-buffer
+   #:test-backend-assert-scrollback-lines #:test-backend-assert-cursor-position
+
+   ;; ANSI backend
+   #:ansi-backend #:ansi-backend-p #:make-ansi-backend
+
+   ;; terminal and frame
+   #:render #:render-stateful #:frame #:frame-p #:frame-buffer #:frame-area #:frame-count
+   #:frame-cursor-position #:render-widget #:render-stateful-widget
+   #:completed-frame #:completed-frame-buffer #:completed-frame-area #:completed-frame-count
+   #:terminal #:terminal-p #:make-terminal #:terminal-backend #:terminal-viewport
+   #:terminal-viewport-area #:terminal-last-known-area #:terminal-frame-count
+   #:terminal-current-buffer #:terminal-previous-buffer #:terminal-size #:terminal-resize
+   #:terminal-autoresize #:terminal-flush #:draw #:insert-before #:leave-terminal
+   #:with-terminal))
