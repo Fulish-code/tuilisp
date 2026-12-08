@@ -4,7 +4,7 @@
   :description "Real-terminal backend for TUILISP: raw mode, alternate screen and size on Unix and Windows."
   :author "Fulish-code"
   :license "MIT"
-  :version "0.3.0"
+  :version "0.4.0"
   :homepage "https://github.com/Fulish-code/tuilisp"
   :depends-on ("tuilisp" "cffi" "babel" "trivial-gray-streams" "uiop")
   :serial t
