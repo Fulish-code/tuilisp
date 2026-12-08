@@ -31,12 +31,29 @@ Or from a REPL where ASDF can find the project:
 (asdf:test-system "tuilisp")
 ```
 
+## Running on a terminal
+
+The `tuilisp-ansi` system (needs `cffi`, `babel` and `trivial-gray-streams`, all in Quicklisp) puts a
+real console behind the core: raw mode, alternate screen, hidden cursor and the OS window size, on
+Unix (termios through libc) and Windows (kernel32). `with-ansi-terminal` restores it on exit, also
+after an error.
+
+```
+sbcl --load ~/quicklisp/setup.lisp --eval '(push #p"/path/to/tuilisp/" asdf:*central-registry*)' \
+     --eval '(ql:quickload :tuilisp-ansi)' --load examples/hello.lisp --eval '(quit)'
+```
+
+`examples/crash.lisp` signals an error inside `with-ansi-terminal` to show the console coming back.
+Tests that need no terminal: `(asdf:test-system "tuilisp-ansi")`.
+
 ## Project layout
 
 | Path | Contents |
 |---|---|
 | `tuilisp.asd` | ASDF systems `tuilisp` and `tuilisp/tests` |
 | `src/` | Library sources |
+| `ansi/`, `tuilisp-ansi.asd` | Real-terminal backend (Unix and Windows) |
+| `examples/` | Runnable examples |
 | `tests/` | FiveAM test suite |
 | `scripts/` | Command-line helpers |
 | `docs/` | Design notes, including the [Ratatui study notes](docs/ratatui-notes.md) |
