@@ -139,6 +139,10 @@ In the core again:
 **Done when:** an example draws styled text in Windows Terminal and on Linux and leaves the console
 intact when it exits, even after an error.
 
+**Status:** done. The core (backend protocol, test and ANSI backends, terminal, frame, viewports) is portable;
+`tuilisp-ansi` holds raw mode for Unix and Windows. Checked on Windows (SBCL) and Linux under WSL; macOS, CCL and ECL
+are untested there. Cursor queries for inline viewports wait for the input layer in phase 5.
+
 ## Phase 5 — Input events and the Mezzano backend (v0.5.0)
 
 Ratatui leaves input to crossterm; we need our own layer. This phase also adds the second real
