@@ -165,9 +165,10 @@ Linux and Mezzano (run in QEMU).
 
 **Status:** done. The event types, the escape sequence parser, the Unix and Windows input sources,
 the `tuilisp-mezzano` backend (a native window with Mezzano's fonts) and the counter example are in.
-The core and its whole test suite also pass inside Mezzano (QEMU). Not verified: the Unix input
-path (no Linux or macOS machine at hand, only the pure parts), real wheel events on Mezzano, and
-emoji widths on Mezzano (its fonts have no emoji glyphs, so they draw as boxes).
+The core and its whole test suite also pass inside Mezzano (QEMU). The Unix input
+path is checked on Linux (WSL) through a real pseudo-terminal (`tools/pty/drive.py`): keys, modifiers,
+UTF-8, mouse, paste, focus, a lone Escape and resizing. Not verified: macOS, real wheel events on
+Mezzano, and emoji widths on Mezzano (its fonts have no emoji glyphs, so they draw as boxes).
 
 ## Phase 6 — Layout (v0.6.0) — the riskiest part
 
