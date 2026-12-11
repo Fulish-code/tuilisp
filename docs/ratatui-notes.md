@@ -93,11 +93,12 @@ the terminal.
 
 | File | Lines | Tests | Cases |
 |---|---:|---:|---:|
-| `layout/layout.rs` | 2,926 | 45 | **780** |
+| `layout/layout.rs` | 2,926 | 45 | **679** |
 | `layout/constraint.rs`, `flex.rs` | 738 | 9 | 0 |
 | `kasuari` (external crate) | — | — | — |
 
-The 780 parameterised cases in `layout.rs` are the acceptance test for phase 6.
+The 679 parameterised cases in `layout.rs` are the acceptance test for phase 6. (The "780" that counting
+`#[case` gives also includes the 101 `#[case]` parameter attributes of the test functions.)
 
 ### Phase 7 — widget protocol and base widgets
 
@@ -311,3 +312,63 @@ Choices made while porting, so later phases stay consistent.
   styles, `buffer-resize`, `buffer-reset`, `buffer-filled` and `copy-buffer` independence, `buffer=`,
   different heights in a diff, `cell-set-diff-option` type checks and the "unexpected way" branch of
   `assert-buffer=`.
+
+### Phase 6 � layout
+
+- **Files.** `src/cassowary.lisp` (the `kasuari` 0.4.13 solver) and `src/layout.lisp` (`constraint.rs`,
+  `flex.rs`, `layout.rs` and the layout methods of `rect.rs`). The tests are in `tests/cassowary.lisp`,
+  `tests/layout.lisp` and the end of `tests/geometry.lisp`. All 679 `#[case]` lines of `layout.rs`
+  are lists in `tests/layout.lisp`, in source order, and all of them give the same rects as Ratatui.
+- **Cassowary is a faithful port**, not a different solver: the same tableau rows, the same symbol
+  kinds (external, slack, error, dummy), the same dual simplex, the same epsilon (`1d-8`) and the same
+  `double-float` arithmetic. Strengths are doubles (`+strength-required+` and friends, `strength`
+  clamps, `strength-mul` and `strength-div` are `Strength::mul_f64` and `div_f64`). Expressions keep
+  their terms unmerged and in order, like kasuari's. Constraints are made with
+  `(constrain lhs :le|:eq|:ge rhs strength)`, which stands for ``lhs |EQ(strength)| rhs``; numbers,
+  `solver-variable`s, `linear-term`s and `linear-expression`s mix freely in `linear+`, `linear-`,
+  `linear*`, `linear/` and `linear-neg`. The solver is `make-solver` with `solver-add-constraint`,
+  `solver-remove-constraint`, `solver-add-edit-variable`, `solver-suggest-value`,
+  `solver-fetch-changes` (a list of `(variable . value)`) and `solver-value`; the `Result` errors are
+  conditions under `solver-error`.
+- **Iteration order.** kasuari keeps its rows in a `HashMap`, whose order Rust randomises, and its
+  results (and Ratatui's tests) do not depend on it. Here the order is whatever the Lisp hash tables
+  give, which is deterministic in practice. Ties between equal ratios are therefore broken in
+  insertion order, not randomly.
+- **Constraints are lists headed by a keyword**: `(:min 3)`, `(:max 3)`, `(:length 3)`,
+  `(:percentage 50)`, `(:ratio 1 2)`, `(:fill 1)`. They are plain data, so `equal` compares them and
+  they can be quoted in a test. `constraint-min`, `constraint-length`... build and check them (`min`,
+  `max`, `length` and `fill` are CL functions, so those names are not used), `ensure-constraint` accepts a
+  bare integer as `(:length n)` (`From<u16>`), and `constraint-string` is `Display`
+  (`Percentage(50)`). `constraints-from-lengths`, `-ratios`, `-percentages`, `-maxes`, `-mins` and
+  `-fills` are the `from_*` helpers. `Constraint::default()` is `(constraint-default)` and
+  `Constraint::apply` (deprecated since 0.26) is not ported.
+- **Flex and spacing.** `flex` is the type `(member :legacy :start :end :center :space-between
+  :space-evenly :space-around)`; `:start` is the default. Spacing is an integer, negative for
+  `Spacing::Overlap`, clamped to the `i16` range like `From<i32>`; `(:space n)` and `(:overlap n)` are
+  the explicit forms and what `layout-spacing` returns.
+- **A layout is an immutable structure**: `(layout direction constraints &key margin
+  horizontal-margin vertical-margin flex spacing)`, with `layout-vertical` and `layout-horizontal` for
+  `Layout::vertical`/`horizontal`, `layout-default` for `Layout::default`, and `layout-with` to copy a
+  layout with some parts replaced (the builder methods `direction`, `constraints`, `margin`,
+  `horizontal_margin`, `vertical_margin`, `flex` and `spacing`). Compare with `equalp`.
+- **Splitting.** `(split layout area)` returns the list of segments and `split-with-spacers` returns
+  segments and spacers as two values. `layout-areas` is `Layout::areas` for `destructuring-bind`; give it a
+  count to get Rust's panic (an `error` reading "invalid number of rects: expected N, found M")
+  when the layout produces another number, or use `layout-try-areas` for `try_areas`, which returns `nil`.
+  `layout-spacers` is `Layout::spacers`. Rounding is Ratatui's: the problem is solved in hundredths of a
+  cell, then each coordinate is rounded half away from zero, divided by 100, rounded again and clamped
+  to the `u16` range. `Min` wraps above 32767 (Rust casts `u16` to `i16`), as Ratatui does.
+- **Layout cache.** Results are cached in a small least-recently-used cache keyed on the area and the
+  whole layout, 500 entries by default (`+default-layout-cache-size+`). `(layout-cache-size)` and
+  `(setf (layout-cache-size) n)` replace `Layout::init_cache`; zero turns the cache off, and shrinking it
+  evicts the oldest results. `clear-layout-cache` empties it. The cache is a global that is not thread
+  safe, and callers get fresh lists, so modifying a result never changes the cache.
+- **Rect methods.** `rect-centered-horizontally`, `rect-centered-vertically` and `rect-centered` take
+  constraints (`centered` itself is already the text alignment keyword function). `rect-layout`
+  is `Rect::layout` and `layout_vec` (a list is both an array and a vector here) and `rect-try-layout`
+  is `try_layout`.
+- **Extra tests** that Ratatui does not have: the expression operators, solver errors, `solver-reset`,
+  edit variables, the cache (hits, eviction, being off, different layouts), margins, a vertical layout and
+  the zero-denominator ratio.
+- **Tests compare strings, not buffers.** `letters` in `tests/layout.lisp` produces the one-line string
+  that Ratatui renders into a `Buffer`, because `Text::render` arrives only in phase 7.

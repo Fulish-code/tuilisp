@@ -211,7 +211,7 @@
     (is (span= (not-bold (span "hello")) (not-bold s)))
     (is (span= (reset-style (span "hello")) (reset-style s))))
   (is (equal '("aa" "bb")
-             (mapcar #'span-content (mapcar #'red (mapcar (lambda (s) (format nil "~A~A" s s))
+             (mapcar #'span-content (mapcar #'red (mapcar (lambda (s) (concatenate 'string s s))
                                                           '("a" "b")))))))
 
 (test other-primitives-styled

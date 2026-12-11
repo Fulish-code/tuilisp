@@ -72,3 +72,34 @@ saved settings, or NIL if stdin is not a terminal."
                         (sleep 0.001))
                        (t (error "write to standard output failed (errno ~D)."
                                  (unix-errno)))))))))
+
+(defconstant +pollin+ 1)
+(defconstant +eintr+ 4)
+
+(defun unix-wait-stdin (seconds)
+  "True if standard input can be read within SECONDS (0: do not wait, NIL: no limit). End of
+file counts as readable."
+  (let ((milliseconds (if seconds (ceiling (* seconds 1000)) -1)))
+    ;; struct pollfd: int fd; short events; short revents
+    (cffi:with-foreign-object (entry :uint8 8)
+      (setf (cffi:mem-ref entry :int32 0) +stdin-fd+
+            (cffi:mem-ref entry :int16 4) +pollin+
+            (cffi:mem-ref entry :int16 6) 0)
+      (let ((ready (ccall "poll" :int (:pointer entry) (:unsigned-long 1) (:int milliseconds))))
+        (cond ((plusp ready) t)
+              ((zerop ready) nil)
+              ((= (unix-errno) +eintr+) nil)
+              (t (error "poll on standard input failed (errno ~D)." (unix-errno))))))))
+
+(defun unix-read-stdin (count)
+  "Read at most COUNT bytes from standard input without waiting for more than are there.
+Returns them as a vector of octets, an empty vector at end of file, or NIL if the call was
+interrupted. Call UNIX-WAIT-STDIN first: this blocks when nothing is available."
+  (cffi:with-foreign-object (buffer :uint8 count)
+    (let ((read (ccall "read" :long (:int +stdin-fd+) (:pointer buffer) (:unsigned-long count))))
+      (cond ((>= read 0)
+             (let ((octets (make-array read :element-type '(unsigned-byte 8))))
+               (dotimes (i read octets)
+                 (setf (aref octets i) (cffi:mem-aref buffer :uint8 i)))))
+            ((member (unix-errno) '(4 11 35)) nil) ; EINTR, EAGAIN (Linux, macOS)
+            (t (error "read from standard input failed (errno ~D)." (unix-errno)))))))

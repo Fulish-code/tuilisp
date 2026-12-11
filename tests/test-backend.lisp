@@ -8,7 +8,8 @@
 (in-suite test-backend-tests)
 
 (defun padded (string width)
-  (format nil "~VA" width string))
+  ;; not (format nil "~VA" ...): some implementations ignore the column count
+  (concatenate 'string string (make-string (- width (length string)) :initial-element #\Space)))
 
 (defun backend-with-rows (width &rest rows)
   "A test backend WIDTH columns wide that shows ROWS."

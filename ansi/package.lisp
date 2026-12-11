@@ -6,4 +6,4 @@
                 #:restore-terminal #:with-terminal)
   (:documentation "A real-terminal backend for TUILISP, with the platform code kept out of the core.")
   (:export #:make-terminal-backend #:with-ansi-terminal #:terminal-backend
-           #:console-size #:make-utf8-output-stream))
+           #:console-size #:make-utf8-output-stream #:make-ansi-event-source))

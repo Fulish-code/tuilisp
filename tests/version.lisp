@@ -18,5 +18,8 @@
                 parts))))
 
 (test version-is-semver
-  (is (stringp (tuilisp:version)))
-  (is (semver-p (tuilisp:version))))
+  ;; the version comes from the .asd file: nothing to check where ASDF does not know the system
+  ;; (Mezzano loads the sources without it)
+  (when (asdf:find-system "tuilisp" nil)
+    (is (stringp (tuilisp:version)))
+    (is (semver-p (tuilisp:version)))))

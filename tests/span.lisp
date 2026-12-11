@@ -166,7 +166,9 @@
               '(span "test" (style :fg :green :add-modifier :italic))))
     (is (equal expected (span-form span)))
     (is (span= span (eval (span-form span))))
-    (is (string= (format nil "#<SPAN ~{~S~^ ~}>" (rest expected)) (prin1-to-string span)))))
+    ;; the printed form is written in the TUILISP package, whatever *package* is
+    (let ((*package* (find-package '#:tuilisp)))
+      (is (string= (format nil "#<SPAN ~{~S~^ ~}>" (rest expected)) (prin1-to-string span))))))
 
 (test span-styled-graphemes
   (let* ((red (red (style)))

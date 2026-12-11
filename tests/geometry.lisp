@@ -1,7 +1,7 @@
 ;;;; tests/geometry.lisp
 ;;;;
 ;;;; Ported from ratatui-core/src/layout/{position,size,margin,offset,direction,rect}.rs
-;;;; and rect/{iter,ops}.rs. Tests that need the layout system wait for phase 6.
+;;;; and rect/{iter,ops}.rs. The tests that use layouts (centered, layout, split) are at the end.
 
 (in-package #:tuilisp/tests)
 
@@ -275,3 +275,54 @@
              ;; Offset::MIN cannot be subtracted in Rust without overflow; here it saturates
              ((rect 3 4 5 6) (offset-min) (rect (- +u16-max+ 5) (- +u16-max+ 6) 5 6)))
     (is (equalp expected (rect-subtract-offset r o)))))
+
+;;; Rect and layouts (from rect.rs)
+
+(test rect-split
+  (destructuring-bind (a b)
+      (layout-areas (layout :horizontal (list (constraint-percentage 50) (constraint-percentage 50)))
+                    (rect 0 0 2 1))
+    (is (equalp (rect 0 0 1 1) a))
+    (is (equalp (rect 1 0 1 1) b))))
+
+(test rect-split-invalid-number-of-rects
+  (let ((layout (layout :horizontal (list (constraint-percentage 50) (constraint-percentage 50)))))
+    (signals error (layout-areas layout (rect 0 0 2 1) 3))))
+
+(test rect-centered-horizontally
+  (is (equalp (rect 1 0 3 5)
+              (rect-centered-horizontally (rect 0 0 5 5) (constraint-length 3)))))
+
+(test rect-centered-vertically
+  (is (equalp (rect 0 2 5 1)
+              (rect-centered-vertically (rect 0 0 5 5) (constraint-length 1)))))
+
+(test rect-centered
+  (is (equalp (rect 1 2 3 1)
+              (rect-centered (rect 0 0 5 5) (constraint-length 3) (constraint-length 1)))))
+
+(test rect-centered-with-ratios
+  (is (equalp (rect 25 0 50 10)
+              (rect-centered-horizontally (rect 0 0 100 10) (constraint-ratio 1 2))))
+  (is (equalp (rect 10 20 20 30)
+              (rect-centered (rect 0 0 40 70) (constraint-percentage 50) (constraint-ratio 3 7)))))
+
+(test rect-layout
+  (let ((layout (layout :horizontal (list (constraint-length 3) (constraint-min 0)))))
+    (destructuring-bind (a b) (rect-layout (rect 0 0 10 10) layout)
+      (is (equalp (rect 0 0 3 10) a))
+      (is (equalp (rect 3 0 7 10) b)))
+    (let ((areas (rect-layout (rect 0 0 10 10) layout 2)))
+      (is (equalp (rect 0 0 3 10) (first areas)))
+      (is (equalp (rect 3 0 7 10) (second areas))))))
+
+(test rect-layout-invalid-number-of-rects
+  (let ((layout (layout :horizontal (list (constraint-length 1)))))
+    (signals error (rect-layout (rect 0 0 10 10) layout 3))))
+
+(test rect-try-layout
+  (let ((layout (layout :horizontal (list (constraint-length 3) (constraint-min 0)))))
+    (destructuring-bind (a b) (rect-try-layout (rect 0 0 10 10) layout 2)
+      (is (equalp (rect 0 0 3 10) a))
+      (is (equalp (rect 3 0 7 10) b)))
+    (is (null (rect-try-layout (rect 0 0 10 10) layout 3)))))

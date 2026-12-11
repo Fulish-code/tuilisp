@@ -32,6 +32,40 @@
    #:rect-resize #:rect-union #:rect-intersection #:rect-intersects-p #:rect-contains-p
    #:rect-clamp #:rect-rows #:rect-columns #:rect-positions #:do-rect-positions
 
+   ;; cassowary solver
+   #:+strength-required+ #:+strength-strong+ #:+strength-medium+ #:+strength-weak+
+   #:+strength-zero+ #:strength #:strength-create #:strength-add #:strength-sub #:strength-mul
+   #:strength-div
+   #:solver-variable #:solver-variable-p #:make-solver-variable
+   #:linear-term #:linear-term-p #:linear-term-variable #:linear-term-coefficient
+   #:linear-expression #:linear-expression-p #:linear-expression-terms
+   #:linear-expression-constant #:to-linear-expression
+   #:linear-neg #:linear+ #:linear- #:linear* #:linear/
+   #:relational-operator #:linear-constraint #:linear-constraint-p #:linear-constraint-expression
+   #:linear-constraint-operator #:linear-constraint-strength #:constrain
+   #:solver #:solver-p #:make-solver #:solver-reset #:solver-add-constraint
+   #:solver-add-constraints #:solver-remove-constraint #:solver-has-constraint-p
+   #:solver-add-edit-variable #:solver-remove-edit-variable #:solver-has-edit-variable-p
+   #:solver-suggest-value #:solver-fetch-changes #:solver-value
+   #:solver-error #:duplicate-constraint #:unsatisfiable-constraint #:unknown-constraint
+   #:duplicate-edit-variable #:unknown-edit-variable #:bad-required-strength
+   #:internal-solver-error #:internal-solver-error-message
+
+   ;; layout: constraints, flex, spacing
+   #:u32 #:constraint-min #:constraint-max #:constraint-length #:constraint-percentage
+   #:constraint-ratio #:constraint-fill #:ensure-constraint #:constraint-kind
+   #:constraint-default #:constraint-string #:constraints-from-lengths
+   #:constraints-from-ratios #:constraints-from-percentages #:constraints-from-maxes
+   #:constraints-from-mins #:constraints-from-fills #:flex #:ensure-spacing
+
+   ;; layout
+   #:+default-layout-cache-size+ #:layout #:layout-p #:layout-direction #:layout-constraints
+   #:layout-margin #:layout-flex #:layout-spacing #:layout-vertical #:layout-horizontal
+   #:layout-default #:layout-with #:split #:split-with-spacers #:layout-areas #:layout-spacers
+   #:layout-try-areas #:layout-cache-size #:clear-layout-cache
+   #:rect-layout #:rect-try-layout #:rect-centered-horizontally #:rect-centered-vertically
+   #:rect-centered
+
    ;; colors
    #:color #:color-p #:rgb #:rgb-p #:rgb-r #:rgb-g #:rgb-b
    #:indexed #:indexed-p #:indexed-index
@@ -110,6 +144,23 @@
 
    ;; ANSI backend
    #:ansi-backend #:ansi-backend-p #:make-ansi-backend
+
+   ;; events
+   #:key-modifiers #:ensure-key-modifiers #:key-modifier-names #:has-key-modifier-p
+   #:+all-key-modifiers+ #:key-code #:key-kind #:mouse-kind #:event #:event-p #:event=
+   #:key-event #:key-event-p #:key-event-code #:key-event-modifiers #:key-event-kind
+   #:mouse-event #:mouse-event-p #:mouse-event-kind #:mouse-event-button #:mouse-event-column
+   #:mouse-event-row #:mouse-event-modifiers
+   #:resize-event #:resize-event-p #:resize-event-columns #:resize-event-rows
+   #:paste-event #:paste-event-p #:paste-event-text
+   #:focus-event #:focus-event-p #:focus-event-gained-p
+   #:poll-event #:read-event #:event-source-closed #:event-source-closed-source
+   #:queue-event-source #:queue-event-source-p #:make-queue-event-source
+   #:queue-event-source-push
+
+   ;; input parser
+   #:input-parser #:input-parser-p #:make-input-parser #:parser-feed #:parser-flush
+   #:parser-pending-p #:parse-input #:input-mode-string
 
    ;; terminal and frame
    #:render #:render-stateful #:frame #:frame-p #:frame-buffer #:frame-area #:frame-count

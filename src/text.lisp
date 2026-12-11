@@ -50,13 +50,19 @@ and the empty piece after a final LF."
                         (setf start end)))))
     (nreverse lines)))
 
-(defun least-positive-normalized (float)
-  "The least positive normalized float of the same format as FLOAT."
-  (typecase float
-    (long-float least-positive-normalized-long-float)
-    (double-float least-positive-normalized-double-float)
-    (single-float least-positive-normalized-single-float)
-    (t least-positive-normalized-short-float)))
+(defun least-normalized-exponent (float)
+  "The binary exponent of the last digit of the least positive normalized float of the same
+format as FLOAT. It comes from the most positive float because some implementations define
+LEAST-POSITIVE-NORMALIZED-*-FLOAT as zero; the exponent range of the IEEE formats is symmetric."
+  (let ((precision (float-digits float))
+        (largest (typecase float
+                   (long-float most-positive-long-float)
+                   (double-float most-positive-double-float)
+                   (single-float most-positive-single-float)
+                   (t most-positive-short-float))))
+    ;; largest = (2^p - 1) * 2^e, so its first digit has exponent e + p - 1 = emax,
+    ;; and the least normalized float is 2^(1 - emax), whose last digit is p - 1 lower.
+    (- 3 (* 2 precision) (nth-value 1 (integer-decode-float largest)))))
 
 (defun shortest-float-digits (float)
   "The shortest decimal digits that read back as FLOAT, a positive finite float, as two values:
@@ -66,12 +72,9 @@ algorithm of Steele & White and Burger & Dybvig (\"Printing Floating-Point Numbe
 Accurately\"), in exact integer arithmetic: it does not use the printer or the reader."
   (let ((precision (float-digits float))
         (f 0) (e 0) (emin 0))
-    ;; The exponent of the unit in the last place of the least normalized float (the least
-    ;; normalized float is 2^k, and k is also the exponent of its first digit).
-    (let ((least (rational (least-positive-normalized float))))
-      (setf emin (- (- 1 (integer-length (denominator least))) (1- precision))))
+    (setf emin (least-normalized-exponent float))
     (multiple-value-setq (f e) (integer-decode-float float))
-    (when (< float (least-positive-normalized float))
+    (when (< (rational float) (expt 2 (+ emin (1- precision))))
       ;; Denormal: implementations disagree on how INTEGER-DECODE-FLOAT scales it.
       (setf e emin
             f (* (rational float) (expt 2 (- emin)))))

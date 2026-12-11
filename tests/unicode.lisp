@@ -310,29 +310,34 @@ are themselves."
     ("2780" 1))
     (is (= width (string-width (hex-string codes))) "~S" codes)))
 
+(defmacro do-characters ((code char) &body body)
+  "Run BODY with CHAR bound to each character, CODE to its code point. Surrogates are skipped, and
+so are the code points that an implementation does not make into characters (CODE-CHAR returns NIL)."
+  `(loop for ,code from 0 below #x110000
+         for ,char = (and (not (<= #xD800 ,code #xDFFF)) (code-char ,code))
+         when ,char
+           do (progn ,@body)))
+
 (test string-width-of-a-character-matches-char-width
-  ;; unicode-width's char_str_consistent, over every code point except surrogates
-  (loop for code from 0 below #x110000
-        unless (<= #xD800 code #xDFFF)
-          do (let ((width (char-width (code-char code)))
-                   (string (string (code-char code))))
-               (unless (eql (or width 1) (string-width string))
-                 (fail "U+~X: char width ~S, string width ~D" code width (string-width string))))))
+  ;; unicode-width's char_str_consistent, over every character
+  (do-characters (code char)
+    (let ((width (char-width char))
+          (string (string char)))
+      (unless (eql (or width 1) (string-width string))
+        (fail "U+~X: char width ~S, string width ~D" code width (string-width string))))))
 
 (test string-width-khmer-coeng
   (let ((coeng (code-char #x17D2)))
-    (loop for code from 0 below #x110000
-          unless (<= #xD800 code #xDFFF)
-            do (let* ((c (code-char code))
-                      (plain (string-width (u coeng c)))
-                      (zwj (string-width (u coeng #x200D #x200D c))))
-                 (if (or (<= #x1780 code #x1782) (<= #x1784 code #x1787) (<= #x1789 code #x178C)
-                         (<= #x178E code #x1793) (<= #x1795 code #x1798) (<= #x179B code #x179D)
-                         (member code '(#x17A0 #x17A2 #x17A7 #x17AB #x17AC #x17AF)))
-                     (progn (unless (zerop plain) (fail "coeng + U+~X has width ~D" code plain))
-                            (unless (zerop zwj) (fail "coeng ZWJ ZWJ U+~X has width ~D" code zwj)))
-                     (unless (= plain (or (char-width c) 1))
-                       (fail "coeng + U+~X has width ~D" code plain)))))))
+    (do-characters (code c)
+      (let ((plain (string-width (u coeng c)))
+            (zwj (string-width (u coeng #x200D #x200D c))))
+        (if (or (<= #x1780 code #x1782) (<= #x1784 code #x1787) (<= #x1789 code #x178C)
+                (<= #x178E code #x1793) (<= #x1795 code #x1798) (<= #x179B code #x179D)
+                (member code '(#x17A0 #x17A2 #x17A7 #x17AB #x17AC #x17AF)))
+            (progn (unless (zerop plain) (fail "coeng + U+~X has width ~D" code plain))
+                   (unless (zerop zwj) (fail "coeng ZWJ ZWJ U+~X has width ~D" code zwj)))
+            (unless (= plain (or (char-width c) 1))
+              (fail "coeng + U+~X has width ~D" code plain)))))))
 
 (test string-width-variation-selectors-1-2-3
   (dolist (code '(#x2018 #x2019 #x201C #x201D))
@@ -342,12 +347,11 @@ are themselves."
     (is (= 2 (string-width (u code #xFE01 #xFE00))))
     (is (= 1 (string-width (u code #xFE02))))
     (is (= 1 (string-width (u code #xFE02 #xFE01)))))
-  (loop for code from 0 below #x110000
-        unless (or (<= #xD800 code #xDFFF) (member code '(#x2018 #x2019 #x201C #x201D)))
-          do (let ((c (code-char code)))
-               (dolist (selector '(#xFE00 #xFE01 #xFE02))
-                 (unless (= (string-width (u c selector)) (or (char-width c) 1))
-                   (fail "U+~X followed by U+~X" code selector))))))
+  (do-characters (code c)
+    (unless (member code '(#x2018 #x2019 #x201C #x201D))
+      (dolist (selector '(#xFE00 #xFE01 #xFE02))
+        (unless (= (string-width (u c selector)) (or (char-width c) 1))
+          (fail "U+~X followed by U+~X" code selector))))))
 
 (test string-width-lisu-tones
   (loop for code from #xA4F8 to #xA4FD

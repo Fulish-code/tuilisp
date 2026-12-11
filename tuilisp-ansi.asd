@@ -14,7 +14,8 @@
                (:file "stream")
                (:file "unix")
                (:file "windows")
-               (:file "terminal"))
+               (:file "terminal")
+               (:file "input"))
   :in-order-to ((test-op (test-op "tuilisp-ansi/tests"))))
 
 (defsystem "tuilisp-ansi/tests"
