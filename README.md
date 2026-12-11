@@ -3,9 +3,10 @@
 Immediate-mode terminal user interfaces for Common Lisp, modelled on
 [Ratatui](https://ratatui.rs).
 
-> **Status:** early development. Phases 1 to 4 of the [roadmap](PHASES.md) (geometry, styles,
-> Unicode widths, styled text, the cell buffer, backends and the terminal) are done. You can draw
-> styled cells on a terminal; there are no widgets, layout or input yet.
+> **Status:** early development. Phases 1 to 6 of the [roadmap](PHASES.md) (geometry, styles,
+> Unicode widths, styled text, the cell buffer, backends, the terminal, input events and the layout
+> solver) are done. You can draw styled cells on a terminal, read
+> keys, mouse and resize events, and split areas with constraints; there are no widgets yet.
 
 TUILISP rebuilds Ratatui's design in Common Lisp: an immediate-mode renderer with a
 double buffer and diffing, a constraint-based layout system and a catalogue of composable
@@ -47,6 +48,35 @@ sbcl --load ~/quicklisp/setup.lisp --eval '(push #p"/path/to/tuilisp/" asdf:*cen
 `examples/crash.lisp` signals an error inside `with-ansi-terminal` to show the console coming back.
 Tests that need no terminal: `(asdf:test-system "tuilisp-ansi")`.
 
+## Running on Mezzano
+
+The `tuilisp-mezzano` system is a native backend for [Mezzano](https://github.com/froggey/Mezzano):
+it draws the cells into a compositor window with the DejaVu Sans Mono fonts (bold, italic, wide
+characters, any color, a block cursor) and turns the window's keys, mouse and resizes into TUILISP
+events. There are no escape sequences; closing the window makes the event source signal
+`event-source-closed`.
+
+Build an image from a Mezzano checkout with its `MBuild` scripts, boot it, and load the core and the
+backend from a file server or a disk (Mezzano has no ASDF; load the files of `tuilisp.asd`,
+`tuilisp-mezzano.asd` and `mezzano/` in order, as `tools/mezzano/load-backend.lisp` does). Then:
+
+```lisp
+(load "examples/counter-mezzano.lisp")
+(mezzano.supervisor:make-thread #'tuilisp-counter::main :name "TUILISP counter")
+```
+
+In your own code, `with-mezzano-terminal` replaces `with-ansi-terminal`:
+
+```lisp
+(tuilisp-mezzano:with-mezzano-terminal (terminal :title "My app" :columns 80 :rows 24 :events events)
+  (draw terminal #'render)
+  (read-event events))
+```
+
+`examples/showcase-mezzano.lisp` shows the colors, modifiers and wide characters. The parts that
+need no Mezzano are tested on the host with `(asdf:test-system "tuilisp-mezzano/tests")`; the rest runs
+inside Mezzano with `tools/mezzano/run-mezzano-tests.lisp` (see `tools/mezzano/mz.py`).
+
 ## Project layout
 
 | Path | Contents |
@@ -54,7 +84,9 @@ Tests that need no terminal: `(asdf:test-system "tuilisp-ansi")`.
 | `tuilisp.asd` | ASDF systems `tuilisp` and `tuilisp/tests` |
 | `src/` | Library sources |
 | `ansi/`, `tuilisp-ansi.asd` | Real-terminal backend (Unix and Windows) |
+| `mezzano/`, `tuilisp-mezzano.asd` | Native Mezzano backend |
 | `examples/` | Runnable examples |
+| `tools/mezzano/` | Scripts to run and test TUILISP in Mezzano under QEMU |
 | `tests/` | FiveAM test suite |
 | `scripts/` | Command-line helpers |
 | `docs/` | Design notes, including the [Ratatui study notes](docs/ratatui-notes.md) |

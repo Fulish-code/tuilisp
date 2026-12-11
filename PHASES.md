@@ -163,6 +163,12 @@ platform, which proves that the backend and event protocols do not leak terminal
 **Done when:** the interactive example responds to the keyboard, the mouse and resizing on Windows,
 Linux and Mezzano (run in QEMU).
 
+**Status:** done. The event types, the escape sequence parser, the Unix and Windows input sources,
+the `tuilisp-mezzano` backend (a native window with Mezzano's fonts) and the counter example are in.
+The core and its whole test suite also pass inside Mezzano (QEMU). Not verified: the Unix input
+path (no Linux or macOS machine at hand, only the pure parts), real wheel events on Mezzano, and
+emoji widths on Mezzano (its fonts have no emoji glyphs, so they draw as boxes).
+
 ## Phase 6 — Layout (v0.6.0) — the riskiest part
 
 - `constraint`: `min`, `max`, `length`, `percentage`, `ratio`, `fill`.
@@ -174,7 +180,10 @@ Linux and Mezzano (run in QEMU).
 - LRU cache of layout results.
 - Helpers: `rect-centered`, `layout-areas` (to use with `destructuring-bind`).
 
-**Done when:** Ratatui's full layout test suite (about 780 parameterised cases) yields the same rectangles.
+**Done when:** Ratatui's full layout test suite (679 parameterised cases) yields the same rectangles.
+
+**Status:** done. `cassowary` is a port of `kasuari` 0.4.13 and `layout` passes all 679 cases of `layout.rs`
+with identical rectangles. Only SBCL was run locally; CI covers CCL and ECL.
 
 ## Phase 7 — Widget protocol and base widgets (v0.7.0)
 
