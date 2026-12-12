@@ -155,6 +155,13 @@
    #:padding-zero #:padding-horizontal #:padding-vertical #:padding-uniform
    #:padding-proportional #:padding-symmetric #:padding-side #:ensure-padding
 
+   ;; block
+   #:title-position #:block-widget #:block-p #:make-block #:bordered-block #:block-with
+   #:block-with-title #:block-titles #:block-titles-style #:block-titles-alignment
+   #:block-titles-position #:block-borders #:block-border-style #:block-border-set #:block-style
+   #:block-padding #:block-merge-borders #:block-shadow #:block-inner #:block-horizontal-space
+   #:block-vertical-space #:block-has-title-at-position-p
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
