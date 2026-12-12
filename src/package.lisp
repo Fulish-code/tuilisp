@@ -147,6 +147,14 @@
    #:marker #:marker-string #:parse-marker
    #:merge-strategy #:merge-symbols
 
+   ;; borders and padding
+   #:borders #:ensure-borders #:borders-contains-p #:borders-intersects-p #:borders-string
+   #:+borders-none+ #:+borders-top+ #:+borders-right+ #:+borders-bottom+ #:+borders-left+
+   #:+borders-all+ #:border-type #:border-type-set #:border-type-string #:parse-border-type
+   #:padding #:padding-p #:padding-left #:padding-right #:padding-top #:padding-bottom
+   #:padding-zero #:padding-horizontal #:padding-vertical #:padding-uniform
+   #:padding-proportional #:padding-symmetric #:padding-side #:ensure-padding
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
