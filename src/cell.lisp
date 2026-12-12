@@ -65,6 +65,17 @@ space. Ratatui's Cell::new and Cell::default."
   (setf (cell-raw-symbol cell) symbol)
   cell)
 
+(defun cell-merge-symbol (cell symbol strategy)
+  "Draw the string SYMBOL over the symbol of CELL as STRATEGY (see MERGE-STRATEGY) says: with
+:EXACT or :FUZZY, two box-drawing characters become the one that has the lines of both, which
+collapses adjacent borders. A cell with no symbol takes SYMBOL. Returns CELL. Ratatui's
+Cell::merge_symbol."
+  (check-type symbol string)
+  (let ((previous (cell-raw-symbol cell)))
+    (setf (cell-raw-symbol cell)
+          (if previous (merge-symbols strategy previous symbol) symbol)))
+  cell)
+
 (defun cell-append-symbol (cell symbol)
   "Append the string SYMBOL to the symbol of CELL, for zero-width characters. Returns CELL."
   (check-type symbol string)

@@ -1,7 +1,7 @@
 ;;;; tests/cell.lisp
 ;;;;
-;;;; Ported from ratatui-core/src/buffer/{cell,cell_width}.rs. The test of Cell::merge_symbol
-;;;; is not ported: it needs the box drawing merge of phase 7.
+;;;; Ported from ratatui-core/src/buffer/{cell,cell_width}.rs. Cell::merge_symbol has no unit
+;;;; tests in Ratatui, only the examples of its documentation, which are ported here.
 
 (in-package #:tuilisp/tests)
 
@@ -213,3 +213,27 @@
   (is (= 2 (string-cell-width (u #x30AB))))
   (is (= 4 (string-cell-width (u "a" #xFF76 #xFF9E "b"))))
   (is (= 4 (string-cell-width (u #x3042 #xFF76 #xFF9E)))))
+
+;;; Cell::merge_symbol
+
+(test cell-merge-symbol-doc-examples
+  (is (string= (u #x2546) (cell-symbol (cell-merge-symbol (cell (u #x2518)) (u #x250F) :exact))))
+  (is (string= (u #x253C) (cell-symbol (cell-merge-symbol (cell (u #x256D)) (u #x2518) :fuzzy)))))
+
+(test cell-merge-symbol-replaces-with-the-replace-strategy
+  (is (string= (u #x250F) (cell-symbol (cell-merge-symbol (cell (u #x2518)) (u #x250F) :replace)))))
+
+(test cell-merge-symbol-on-a-cell-with-no-symbol-sets-the-symbol
+  (dolist (strategy '(:replace :exact :fuzzy))
+    (is (string= (u #x250F) (cell-symbol (cell-merge-symbol (cell) (u #x250F) strategy))))))
+
+(test cell-merge-symbol-returns-the-cell
+  (let ((cell (cell (u #x2502))))
+    (is (eq cell (cell-merge-symbol cell (u #x2500) :exact)))
+    (is (string= (u #x253C) (cell-symbol cell)))))
+
+(test cell-merge-symbol-keeps-the-style-and-checks-the-symbol
+  (let ((cell (cell-set-fg (cell (u #x2502)) :red)))
+    (cell-merge-symbol cell (u #x2500) :exact)
+    (is (eq :red (cell-fg cell))))
+  (signals type-error (cell-merge-symbol (cell) :not-a-string :exact)))

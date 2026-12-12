@@ -150,7 +150,7 @@
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
-   #:cell-set-char #:cell-set-fg #:cell-set-bg #:cell-set-style #:cell-set-skip
+   #:cell-merge-symbol #:cell-set-char #:cell-set-fg #:cell-set-bg #:cell-set-style #:cell-set-skip
    #:cell-set-diff-option #:cell-style #:cell-reset #:cell-width #:cell=
 
    ;; buffers
