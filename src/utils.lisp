@@ -31,3 +31,14 @@ result does not depend on what the user has set. *PRINT-PRETTY* is true so that
              (*package* (find-package '#:tuilisp)))
          ,@body)
        (write-char #\> ,out))))
+
+(defun ustring (&rest parts)
+  "A string made of PARTS: strings are copied, integers are character codes and characters
+are themselves. It lets the source files stay ASCII while holding Unicode symbols."
+  (apply #'concatenate 'string
+         (mapcar (lambda (part)
+                   (typecase part
+                     (integer (string (code-char part)))
+                     (character (string part))
+                     (t part)))
+                 parts)))

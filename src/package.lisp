@@ -116,6 +116,37 @@
    #:with-alignment #:left-aligned #:centered #:right-aligned
    #:display-string #:to-span #:to-line #:to-text
 
+   ;; symbols
+   #:line-set #:line-set-p #:make-line-set #:line-set-with #:line-set-vertical
+   #:line-set-horizontal #:line-set-top-right #:line-set-top-left #:line-set-bottom-right
+   #:line-set-bottom-left #:line-set-vertical-left #:line-set-vertical-right
+   #:line-set-horizontal-down #:line-set-horizontal-up #:line-set-cross
+   #:+line-normal+ #:+line-rounded+ #:+line-double+ #:+line-thick+
+   #:+line-light-double-dashed+ #:+line-heavy-double-dashed+ #:+line-light-triple-dashed+
+   #:+line-heavy-triple-dashed+ #:+line-light-quadruple-dashed+ #:+line-heavy-quadruple-dashed+
+   #:border-set #:border-set-p #:border-set-from-line-set #:border-set-top-left
+   #:border-set-top-right #:border-set-bottom-left #:border-set-bottom-right
+   #:border-set-vertical-left #:border-set-vertical-right #:border-set-horizontal-top
+   #:border-set-horizontal-bottom
+   #:+border-plain+ #:+border-rounded+ #:+border-double+ #:+border-thick+
+   #:+border-light-double-dashed+ #:+border-heavy-double-dashed+ #:+border-light-triple-dashed+
+   #:+border-heavy-triple-dashed+ #:+border-light-quadruple-dashed+
+   #:+border-heavy-quadruple-dashed+ #:+border-quadrant-outside+ #:+border-quadrant-inside+
+   #:+border-one-eighth-wide+ #:+border-one-eighth-tall+ #:+border-proportional-wide+
+   #:+border-proportional-tall+ #:+border-full+ #:+border-empty+
+   #:level-set #:level-set-p #:make-level-set #:level-set-full #:level-set-seven-eighths
+   #:level-set-three-quarters #:level-set-five-eighths #:level-set-half
+   #:level-set-three-eighths #:level-set-one-quarter #:level-set-one-eighth #:level-set-empty
+   #:+bar-three-levels+ #:+bar-nine-levels+ #:+block-three-levels+ #:+block-nine-levels+
+   #:+shade-empty+ #:+shade-light+ #:+shade-medium+ #:+shade-dark+ #:+shade-full+
+   #:+half-block-upper+ #:+half-block-lower+ #:+half-block-full+ #:+dot+
+   #:+braille+ #:+quadrants+ #:+sextants+ #:+octants+
+   #:scrollbar-set #:scrollbar-set-p #:scrollbar-set-track #:scrollbar-set-thumb
+   #:scrollbar-set-begin #:scrollbar-set-end #:+scrollbar-double-vertical+
+   #:+scrollbar-double-horizontal+ #:+scrollbar-vertical+ #:+scrollbar-horizontal+
+   #:marker #:marker-string #:parse-marker
+   #:merge-strategy #:merge-symbols
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
