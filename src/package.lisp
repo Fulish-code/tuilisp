@@ -162,6 +162,13 @@
    #:block-padding #:block-merge-borders #:block-shadow #:block-inner #:block-horizontal-space
    #:block-vertical-space #:block-has-title-at-position-p
 
+   ;; shadow, clear and fill
+   #:shadow-widget #:shadow-p #:shadow-overlay #:shadow-block #:shadow-light-shade
+   #:shadow-medium-shade #:shadow-dark-shade #:shadow-symbol #:shadow-custom #:shadow-with
+   #:shadow-effect #:shadow-style #:shadow-offset #:for-each-shadow-cell #:dimmed
+   #:clear-widget #:clear-widget-p #:make-clear
+   #:fill-widget #:fill-widget-p #:make-fill #:fill-with #:fill-symbol #:fill-style
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
