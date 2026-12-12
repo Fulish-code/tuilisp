@@ -371,4 +371,23 @@ Choices made while porting, so later phases stay consistent.
   edit variables, the cache (hits, eviction, being off, different layouts), margins, a vertical layout and
   the zero-denominator ratio.
 - **Tests compare strings, not buffers.** `letters` in `tests/layout.lisp` produces the one-line string
-  that Ratatui renders into a `Buffer`, because `Text::render` arrives only in phase 7.
+  that Ratatui renders into a `Buffer`, because `Text::render` arrives only in phase 7 (the tests of that phase render into buffers).
+
+## Phase 7 decisions
+
+- **Names that clash with Common Lisp.** `Block`, `Fill`, `Clear` and `Shadow` are `block-widget`,
+  `fill-widget`, `clear-widget` and `shadow-widget`, built with `make-block`, `make-fill`,
+  `make-clear` and the `shadow-*` constructors (`clear` is already a backend operation).
+- **Protocol.** `render` and `render-stateful` are generic functions; strings, `span`, `line`, `text`
+  and every widget have methods. Widgets are immutable, and `block-with` and `paragraph-with` return
+  copies in place of Ratatui's consuming builder methods.
+- **Enums are keywords.** Border types, merge strategies (`:replace`, `:exact`, `:fuzzy`), markers
+  (or `(:custom char)`), wrap modes (`nil`, `:trim`, `:no-trim`) and shadow effects (`:overlay`, a
+  string, or a function) are keywords, strings or functions; borders are a bit mask.
+- **Shadow effects** are functions of the shadow area, the base area and the buffer, in place of the
+  `CellEffect` trait; `dimmed` is one.
+- **Reflow** reads its lines lazily from a list or a function, as Ratatui's iterators do, and is
+  internal (not exported).
+- **Tests** compare buffers. The merged-border fixtures of `block.rs` are in `tests/data/block/`.
+- **Not ported:** the `WidgetRef` and `StatefulWidgetRef` traits (generic functions make them
+  unnecessary) and Rust-only tests of trait bounds and `Debug` output.

@@ -3,10 +3,12 @@
 Immediate-mode terminal user interfaces for Common Lisp, modelled on
 [Ratatui](https://ratatui.rs).
 
-> **Status:** early development. Phases 1 to 6 of the [roadmap](PHASES.md) (geometry, styles,
-> Unicode widths, styled text, the cell buffer, backends, the terminal, input events and the layout
-> solver) are done. You can draw styled cells on a terminal, read
-> keys, mouse and resize events, and split areas with constraints; there are no widgets yet.
+> **Status:** early development. Phases 1 to 7 of the [roadmap](PHASES.md) (geometry, styles,
+> Unicode widths, styled text, the cell buffer, backends, the terminal, input events, the layout
+> solver and the first widgets) are done. You can draw styled cells on a terminal, read
+> keys, mouse and resize events, split areas with constraints, and render text, blocks (borders,
+> titles, padding, shadows), paragraphs (wrapping, scrolling, alignment), `clear` and `fill`;
+> the data widgets (lists, tables, charts) are still to come.
 
 TUILISP rebuilds Ratatui's design in Common Lisp: an immediate-mode renderer with a
 double buffer and diffing, a constraint-based layout system and a catalogue of composable

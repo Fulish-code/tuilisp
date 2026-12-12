@@ -6,8 +6,8 @@
 ;;;; second form of each position (tuple or Position) are covered by BUFFER-CELL and BUFFER-REF
 ;;;; taking either x and y or a POS.
 ;;;;
-;;;; The text-rendering tests of the widget modules of span.rs, line.rs and text.rs need the
-;;;; Widget trait of phase 7 and wait for it.
+;;;; The text-rendering tests of the widget modules of span.rs, line.rs and text.rs are in
+;;;; tests/widget.lisp.
 
 (in-package #:tuilisp/tests)
 

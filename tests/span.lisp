@@ -1,8 +1,7 @@
 ;;;; tests/span.lisp
 ;;;;
 ;;;; Ported from ratatui-core/src/text/{grapheme,masked,span}.rs. The tests that render into a
-;;;; Buffer (the `widget` module and issue_1160 in span.rs) wait for phase 7, and so does
-;;;; ToSpan's Display of arbitrary types, which is covered by DISPLAY-STRING instead. Rust's
+;;;; Buffer (the `widget` module and issue_1160 in span.rs) are in tests/widget.lisp. ToSpan's Display of arbitrary types, which is covered by DISPLAY-STRING instead. Rust's
 ;;;; width/precision formatting ({span:.4}) has no Lisp equivalent and is not ported.
 
 (in-package #:tuilisp/tests)

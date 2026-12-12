@@ -203,6 +203,10 @@ with identical rectangles. Only SBCL was run locally; CI covers CCL and ECL.
 
 **Done when:** the `Block` and `Paragraph` tests are ported; a demo with panels and scrolling long text.
 
+**Status:** done. `block`, `paragraph`, `reflow`, `clear`, `fill`, the shadow and the `symbols` (with
+border merging) are ported with their tests, and `examples/panels.lisp` is the demo. Only SBCL was run
+locally; CI covers CCL and ECL.
+
 ## Phase 8 — Data widgets (v0.8.0)
 
 - `list` + `list-state` (selection, scrolling, highlight symbol, direction).
