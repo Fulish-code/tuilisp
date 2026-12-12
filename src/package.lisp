@@ -169,6 +169,11 @@
    #:clear-widget #:clear-widget-p #:make-clear
    #:fill-widget #:fill-widget-p #:make-fill #:fill-with #:fill-symbol #:fill-style
 
+   ;; paragraph
+   #:wrap #:paragraph #:paragraph-p #:paragraph-with #:paragraph-block #:paragraph-style
+   #:paragraph-wrap #:paragraph-text #:paragraph-scroll #:paragraph-alignment
+   #:paragraph-line-count #:paragraph-line-width
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
