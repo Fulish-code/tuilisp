@@ -250,6 +250,68 @@ What Lisp brings that Rust does not:
 
 ---
 
+# After 1.0
+
+The agent interface is an integration that shows what the library can do. It is optional and lives
+in separate systems; the core does not depend on it.
+
+## Phase 12 — JSON and JSON-RPC (v1.1.0)
+
+First step of the agent interface (phases 12 to 15), a flagship application built on the finished library, so it comes after 1.0. The agent systems live beside the core, never
+inside it: the core stays portable and dependency-free. Everything here goes in the new system
+`tuilisp-agent`, which may use threads and processes.
+
+- A small, strict JSON reader and writer in pure Common Lisp (RFC 8259: Unicode escapes, surrogate
+  pairs, numbers, nesting limits, no dependency).
+- JSON-RPC 2.0 over any character stream: requests, notifications, responses, errors, ids, batching
+  not needed. Newline-delimited and `Content-Length` framing.
+- Pluggable transports: in-memory (tests), pipes to a child process (`tuilisp-agent`, SBCL/CCL/ECL),
+  and a WebSocket-free local socket where the implementation has one.
+
+**Done when:** a round-trip test suite for JSON passes, and two connections wired back to back
+exchange requests, notifications and errors.
+
+## Phase 13 — Agent Client Protocol client (v1.2.0)
+
+Why ACP: [Autolith](https://github.com/lambda-symbolics/autolith) (a Common Lisp agent that lives in a
+live image) and many other coding agents already speak the [Agent Client Protocol](https://agentclientprotocol.com)
+(JSON-RPC over stdio, `autolith acp`). Writing one ACP client gives TUILISP a front end for all of them,
+with **no fork** of any agent. If a framework ever needs a hook we send it upstream instead.
+
+- `initialize`, `session/new`, `session/load`, `session/prompt`, `session/cancel`.
+- Incoming `session/update` notifications: message chunks, thoughts, tool calls and their updates, plans.
+- Agent-to-client requests: `session/request_permission` (approvals), file read/write, terminals.
+- A scripted fake agent for tests (replays recorded exchanges), so no network or API key is needed.
+
+**Done when:** the client drives the fake agent through a full session (prompt, streamed answer, tool
+call, permission request, cancel) and the same code handshakes with `autolith acp` when it is installed.
+
+## Phase 14 — Chat interface (v1.3.0)
+
+Uses the widgets of phases 7 to 10 and the 1.0 API.
+
+- A conversation model independent of the protocol (turns, streamed text, thoughts, tool calls,
+  plans, permission requests), so other adapters can reuse the interface.
+- Widgets: scrolling transcript with light Markdown (headings, code fences, lists, emphasis), tool
+  call panels that fold and unfold, a plan checklist, a permission dialog, a multi-line input editor
+  (history, paste, cursor movement), a status bar (model, mode, busy indicator).
+- Layout and key bindings in the application pattern of phase 10; mouse wheel scrolling.
+
+**Done when:** the chat runs against the fake agent in a pseudo-terminal test and in Windows Terminal.
+
+## Phase 15 — Adapters and examples (v1.4.0)
+
+- `examples/agent-chat.lisp`: connect to any ACP agent by command line (`autolith acp` by default).
+- Autolith specifics: channel and session ids, resuming a conversation, the approval modes
+  (`ask`, `auto`, `sandboxed`, `full-access`), working directory, MCP servers.
+- In-process adapter for Common Lisp LLM frameworks that do not speak ACP (for example Mark Watson's
+  `cl-llm-agent`): a generic function protocol (`submit`, event stream, `cancel`) so a framework only
+  needs to implement a few methods to get the chat interface.
+- Documentation: how to put TUILISP in front of a new agent.
+
+**Done when:** the interface works against Autolith (handshake and a prompt, if the user has a
+provider configured) and against an in-process adapter, and the guide explains both.
+
 ## Main risks
 
 1. **Layout solver (phase 6).** Matching Ratatui's rounding exactly needs a faithful Cassowary.
@@ -266,7 +328,7 @@ What Lisp brings that Rust does not:
 
 ```
 0 → 1 → 2 → 3 → 4 → 5
-              ↘ 6 → 7 → 8 → 9 → 10 → 11
+              ↘ 6 → 7 → 8 → 9 → 10 → 11 (1.0) → 12 → 13 → 14 → 15
 ```
 
 Phases 4–5 (terminal and input) and phase 6 (layout) depend only on the buffer, so they can move
