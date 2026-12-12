@@ -24,6 +24,10 @@ are themselves."
                      (t part)))
                  parts)))
 
+(defun rep (code count)
+  "A string of COUNT copies of the character with code CODE."
+  (make-string count :initial-element (code-char code)))
+
 (defun hex-string (codes)
   "A string from character codes written in hexadecimal and separated by spaces."
   (let ((chars '())

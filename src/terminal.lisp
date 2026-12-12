@@ -6,14 +6,6 @@
 
 (in-package #:tuilisp)
 
-;;; Widgets
-
-(defgeneric render (widget area buffer)
-  (:documentation "Draw WIDGET into the part AREA of BUFFER."))
-
-(defgeneric render-stateful (widget area buffer state)
-  (:documentation "Draw WIDGET into the part AREA of BUFFER, reading and updating STATE."))
-
 ;;; Frame
 
 (defstruct (frame (:constructor %frame (buffer area count))
