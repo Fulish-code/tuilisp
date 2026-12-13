@@ -216,6 +216,19 @@
    #:tabs-selected #:tabs-style #:tabs-highlight-style #:tabs-divider #:tabs-padding-left
    #:tabs-padding-right
 
+   ;; scrollbar
+   #:scrollbar-orientation #:scroll-direction #:scrollbar-orientation-string
+   #:parse-scrollbar-orientation #:scroll-direction-string #:parse-scroll-direction
+   #:scrollbar-orientation-vertical-p #:scrollbar-orientation-horizontal-p
+   #:scrollbar-state #:scrollbar-state-p #:make-scrollbar-state #:copy-scrollbar-state
+   #:scrollbar-state-content-length #:scrollbar-state-position
+   #:scrollbar-state-viewport-content-length #:scrollbar-state-prev #:scrollbar-state-next
+   #:scrollbar-state-first #:scrollbar-state-last #:scrollbar-state-scroll
+   #:scrollbar #:scrollbar-p #:make-scrollbar #:scrollbar-with #:scrollbar-thumb-symbol
+   #:scrollbar-thumb-style #:scrollbar-track-symbol #:scrollbar-track-style
+   #:scrollbar-begin-symbol #:scrollbar-begin-style #:scrollbar-end-symbol #:scrollbar-end-style
+   #:scrollbar-part-lengths
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
