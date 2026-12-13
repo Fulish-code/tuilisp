@@ -174,8 +174,18 @@
    #:paragraph-wrap #:paragraph-text #:paragraph-scroll #:paragraph-alignment
    #:paragraph-line-count #:paragraph-line-width
 
+   ;; highlight spacing
+   #:highlight-spacing #:highlight-spacing-string #:parse-highlight-spacing
+   #:highlight-spacing-should-add-p
+
    ;; list
-   #:usize #:+usize-max+
+   #:usize #:+usize-max+ #:list-direction
+   #:list-item #:list-item-p #:make-list-item #:ensure-list-item #:list-item-with
+   #:list-item-content #:list-item-style #:list-item-height #:list-item-width
+   #:list-widget #:list-widget-p #:make-list-widget #:list-widget-with #:list-widget-length
+   #:list-widget-empty-p #:list-items #:list-block #:list-style #:list-direction
+   #:list-highlight-style #:list-highlight-symbol #:list-repeat-highlight-symbol
+   #:list-highlight-spacing #:list-scroll-padding
    #:list-state #:list-state-p #:make-list-state #:copy-list-state #:list-state-offset
    #:list-state-selected #:list-state-select #:list-state-select-next
    #:list-state-select-previous #:list-state-select-first #:list-state-select-last

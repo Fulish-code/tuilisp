@@ -22,3 +22,11 @@ The equivalent of rstest's #[case] lines:
              collect `(let ,(mapcar #'list vars case)
                         (declare (ignorable ,@vars))
                         ,@body))))
+
+(defun make-pseudo-random (seed)
+  "A function of N that returns integers in [0, N) from a fixed sequence, so that a failing
+run can be reproduced on every implementation."
+  (let ((state seed))
+    (lambda (n)
+      (setf state (mod (+ (* state 1103515245) 12345) (expt 2 31)))
+      (mod (ash state -8) n))))
