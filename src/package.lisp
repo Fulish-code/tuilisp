@@ -191,6 +191,21 @@
    #:list-state-select-previous #:list-state-select-first #:list-state-select-last
    #:list-state-scroll-down-by #:list-state-scroll-up-by
 
+   ;; table
+   #:table-state #:table-state-p #:make-table-state #:copy-table-state #:table-state-offset
+   #:table-state-selected #:table-state-selected-column #:table-state-selected-cell
+   #:table-state-select #:table-state-select-column #:table-state-select-cell
+   #:table-state-select-next #:table-state-select-next-column #:table-state-select-previous
+   #:table-state-select-previous-column #:table-state-select-first
+   #:table-state-select-first-column #:table-state-select-last #:table-state-select-last-column
+   #:table-state-scroll-down-by #:table-state-scroll-up-by #:table-state-scroll-right-by
+   #:table-state-scroll-left-by
+   #:table-cell #:table-cell-p #:make-table-cell #:ensure-table-cell #:table-cell-with
+   #:table-cell-content #:table-cell-style #:table-cell-column-span
+   #:table-row #:table-row-p #:make-table-row #:ensure-table-row #:table-row-with
+   #:table-row-cells #:table-row-height #:table-row-top-margin #:table-row-bottom-margin
+   #:table-row-style #:table-row-height-with-margin
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
