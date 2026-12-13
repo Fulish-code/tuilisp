@@ -42,3 +42,11 @@ are themselves. It lets the source files stay ASCII while holding Unicode symbol
                      (character (string part))
                      (t part)))
                  parts)))
+
+(deftype usize ()
+  "An index or a count: a non-negative integer of at most 64 bits, as Rust's usize."
+  '(integer 0 #.(1- (expt 2 64))))
+
+(defconstant +usize-max+ (1- (expt 2 64))
+  "The largest USIZE. The selection of a list or table is set to it to mean 'the last row'
+before the number of rows is known; the widget brings it back inside when it renders.")

@@ -174,6 +174,13 @@
    #:paragraph-wrap #:paragraph-text #:paragraph-scroll #:paragraph-alignment
    #:paragraph-line-count #:paragraph-line-width
 
+   ;; list
+   #:usize #:+usize-max+
+   #:list-state #:list-state-p #:make-list-state #:copy-list-state #:list-state-offset
+   #:list-state-selected #:list-state-select #:list-state-select-next
+   #:list-state-select-previous #:list-state-select-first #:list-state-select-last
+   #:list-state-scroll-down-by #:list-state-scroll-up-by
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
