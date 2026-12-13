@@ -210,3 +210,118 @@ bounds are found by measuring the rows that are in view, so a selection far from
     (when (and (< height area-height) (< end count))
       (incf end))
     (values start end)))
+
+;;; Rendering
+
+(defmethod render ((table table) area buffer)
+  (render-stateful table area buffer (make-table-state)))
+
+(defmethod render-stateful ((table table) area buffer (state table-state))
+  (buffer-set-style buffer area (table-style table))
+  (render (table-block table) area buffer)
+  (let ((table-area (block-inner (table-block table) area))
+        (row-count (length (table-rows table))))
+    (unless (rect-empty-p table-area)
+      (when (and (table-state-selected state) (>= (table-state-selected state) row-count))
+        (table-state-select state (max 0 (1- row-count))))
+      (when (zerop row-count)
+        (table-state-select state nil))
+      (let ((column-count (table-column-count table)))
+        (when (and (table-state-selected-column state)
+                   (>= (table-state-selected-column state) column-count))
+          (table-state-select-column state (max 0 (1- column-count))))
+        (when (zerop column-count)
+          (table-state-select-column state nil))
+        (let ((selection-width (table-selection-width table state))
+              (column-widths nil))
+          (setf column-widths (table-column-widths table (rect-width table-area) selection-width
+                                                    column-count))
+          (destructuring-bind (header-area rows-area footer-area) (table-areas table table-area)
+            (render-table-header-row (table-header table) header-area buffer column-widths)
+            (render-table-rows table rows-area buffer selection-width state column-widths)
+            (render-table-header-row (table-footer table) footer-area buffer column-widths))))))
+  nil)
+
+(defun table-areas (table area)
+  "The areas of the header, of the rows and of the footer of TABLE inside AREA, as a list.
+Ratatui's Table::layout."
+  (flet ((row-field (row accessor) (if row (funcall accessor row) 0)))
+    (let* ((header (table-header table))
+           (footer (table-footer table))
+           (areas (split (layout-vertical
+                          (list (constraint-length (row-field header #'table-row-top-margin))
+                                (constraint-length (row-field header #'table-row-height))
+                                (constraint-length (row-field header #'table-row-bottom-margin))
+                                (constraint-min 0)
+                                (constraint-length (row-field footer #'table-row-top-margin))
+                                (constraint-length (row-field footer #'table-row-height))
+                                (constraint-length (row-field footer #'table-row-bottom-margin))))
+                         area)))
+      (list (second areas) (fourth areas) (sixth areas)))))
+
+(defun render-table-header-row (row area buffer column-widths)
+  "Draw the header or footer ROW (NIL if there is none) in AREA, one cell for each column.
+Ratatui's Table::render_header and render_footer: the column spans are not used here."
+  (when row
+    (buffer-set-style buffer area (table-row-style row))
+    (loop for column in column-widths
+          for cell across (table-row-cells row)
+          do (render-table-cell cell (rect (+ (rect-x area) (rect-x column)) (rect-y area)
+                                           (rect-width column) (rect-height area))
+                                buffer))))
+
+(defun render-table-rows (table area buffer selection-width state column-widths)
+  "Draw the rows of TABLE that are in view in AREA, and the highlight of the selection."
+  (unless (zerop (length (table-rows table)))
+    (multiple-value-bind (start-index end-index) (table-visible-rows table state (rect-height area))
+      (setf (table-state-offset state) start-index)
+      (let ((y-offset 0)
+            (selected-row-area nil))
+        (loop for i from start-index below end-index
+              do (let* ((row (table-row-at table i))
+                        (y (min +u16-max+ (+ (rect-y area) y-offset (table-row-top-margin row))))
+                        (height (sat- (min (+ y (table-row-height row)) (rect-bottom area)) y))
+                        (row-area (rect (rect-x area) y (rect-width area) height))
+                        (is-selected (eql (table-state-selected state) i)))
+                   (buffer-set-style buffer row-area (table-row-style row))
+                   (when (and (plusp selection-width) is-selected)
+                     (let ((selection-area (rect (rect-x row-area) (rect-y row-area)
+                                                 selection-width (rect-height row-area))))
+                       (buffer-set-style buffer selection-area (table-row-style row))
+                       (render (table-highlight-symbol table) selection-area buffer)))
+                   (render-table-row-cells table buffer column-widths row row-area)
+                   (when is-selected
+                     (setf selected-row-area row-area))
+                   (incf y-offset (table-row-height-with-margin row))))
+        (render-table-highlights table buffer area state column-widths selected-row-area)))))
+
+(defun render-table-highlights (table buffer area state column-widths selected-row-area)
+  "Apply the highlight styles of the selected row, column and cell of TABLE."
+  (let* ((selected-column (table-state-selected-column state))
+         (column (and selected-column (nth selected-column column-widths)))
+         ;; The selection is limited by the column count, but there may be fewer widths than
+         ;; columns, so the column may not exist.
+         (column-area (and column (rect (+ (rect-x column) (rect-x area)) (rect-y area)
+                                        (rect-width column) (rect-height area)))))
+    (cond ((and selected-row-area column-area)
+           (buffer-set-style buffer selected-row-area (table-row-highlight-style table))
+           (buffer-set-style buffer column-area (table-column-highlight-style table))
+           (buffer-set-style buffer (rect-intersection selected-row-area column-area)
+                             (table-cell-highlight-style table)))
+          (selected-row-area
+           (buffer-set-style buffer selected-row-area (table-row-highlight-style table)))
+          (column-area
+           (buffer-set-style buffer column-area (table-column-highlight-style table))))))
+
+(defun render-table-row-cells (table buffer column-widths row row-area)
+  "Draw the cells of ROW in ROW-AREA, each in the columns it spans."
+  (let ((columns column-widths))
+    (loop for cell across (table-row-cells row)
+          do (multiple-value-bind (cell-area left)
+                 (table-cell-area columns (table-cell-column-span cell) (table-column-spacing table))
+               (setf columns left)
+               (when cell-area
+                 (render-table-cell cell (rect (+ (rect-x row-area) (rect-x cell-area))
+                                               (rect-y row-area) (rect-width cell-area)
+                                               (rect-height row-area))
+                                    buffer))))))

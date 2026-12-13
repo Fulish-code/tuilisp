@@ -333,3 +333,357 @@ margins of the rows in two vectors."
                                         area-height)))
             "heights ~S margins ~S selected ~S offset ~S area-height ~S"
             heights margins selected offset area-height)))))
+
+;;; Rendering
+
+(defun table-buffer (table width height)
+  (widget-buffer table width height))
+
+(defun two-rows ()
+  (list '("Cell1" "Cell2") '("Cell3" "Cell4")))
+
+(defun lengths (count width)
+  (make-list count :initial-element (constraint-length width)))
+
+(test table-state-with-an-empty-table
+  (let ((state (make-table-state))
+        (buffer (buffer (rect 0 0 10 10))))
+    (table-state-select-first state)
+    (render-stateful (make-table '() (list (constraint-percentage 100)))
+                     (buffer-area buffer) buffer state)
+    (is (null (table-state-selected state)))
+    (is (null (table-state-selected-column state)))))
+
+(test table-state-with-a-single-item
+  (let* ((buffer (buffer (rect 0 0 10 10)))
+         (table (make-table '(("Item 1")) (list (constraint-percentage 100))))
+         (state (make-table-state)))
+    (flet ((check (move selected selected-column)
+             (funcall move state)
+             (render-stateful table (buffer-area buffer) buffer state)
+             (is (eql selected (table-state-selected state)))
+             (is (eql selected-column (table-state-selected-column state)))))
+      (table-state-select-first state)
+      (render-stateful table (buffer-area buffer) buffer state)
+      (is (eql 0 (table-state-selected state)))
+      (check #'table-state-select-last 0 nil)
+      (check #'table-state-select-previous 0 nil)
+      (check #'table-state-select-next 0 nil))
+    (let ((state (make-table-state)))
+      (flet ((check (move)
+               (funcall move state)
+               (render-stateful table (buffer-area buffer) buffer state)
+               (is (eql 0 (table-state-selected-column state)))
+               (is (null (table-state-selected state)))))
+        (check #'table-state-select-first-column)
+        (check #'table-state-select-last-column)
+        (check #'table-state-select-previous-column)
+        (check #'table-state-select-next-column)))))
+
+(test table-render-empty-area
+  (let ((buffer (buffer (rect 0 0 15 3))))
+    (render (make-table (list '("Cell1" "Cell2")) (lengths 2 5)) (rect 0 0 0 0) buffer)
+    (assert-buffer= (buffer (rect 0 0 15 3)) buffer)))
+
+(test table-render-default
+  (let ((buffer (buffer (rect 0 0 15 3))))
+    (render (make-table '() '()) (rect 0 0 15 3) buffer)
+    (assert-buffer= (buffer (rect 0 0 15 3)) buffer)))
+
+(test table-render-with-block
+  (let ((table (make-table (two-rows) (lengths 2 5) :block (bordered-block :titles '("Block")))))
+    (assert-buffer= (lines-buffer (u #x250C "Block" (rep #x2500 8) #x2510)
+                                  (u #x2502 "Cell1 Cell2  " #x2502)
+                                  (u #x2514 (rep #x2500 13) #x2518))
+                    (table-buffer table 15 3))))
+
+(defun colspan-row (&rest cells)
+  "A row of cells (CONTENT SPAN)."
+  (make-table-row (mapcar (lambda (cell) (make-table-cell (first cell) :column-span (second cell)))
+                          cells)))
+
+(test table-colspans-two-columns
+  (do-cases ((width column-width rows expected)
+             (15 5 (list (colspan-row '("Cell1" 1) '("Cell2" 1)) (colspan-row '("Cell3" 1) '("Cell4" 1)))
+                 '("Cell1 Cell2    " "Cell3 Cell4    "))
+             (15 5 (list (colspan-row '("Cell1" 0) '("Cell2" 1)) (colspan-row '("Cell3" 1) '("Cell4" 1)))
+                 '("Cell2          " "Cell3 Cell4    "))
+             (15 5 (list (colspan-row '("Cell1" 2) '("Cell2" 1)) (colspan-row '("Cell3" 1) '("Cell4" 1)))
+                 '("Cell1          " "Cell3 Cell4    ")))
+    (assert-buffer= (buffer-from-lines expected)
+                    (table-buffer (make-table rows (lengths 2 column-width)) width 2))))
+
+(test table-colspans-three-columns
+  (do-cases ((width column-width rows expected)
+             (17 5 (list (colspan-row '("Cell1" 2) '("Cell2" 1))
+                         (colspan-row '("Cell3" 1) '("Cell4" 1) '("Cell5" 1)))
+                 '("Cell1       Cell2" "Cell3 Cell4 Cell5"))
+             (17 5 (list (colspan-row '("Cell1" 1) '("Cell2" 2) '("Cell3" 1))
+                         (colspan-row '("Cell4" 1) '("Cell5" 1) '("Cell6" 1)))
+                 '("Cell1 Cell2      " "Cell4 Cell5 Cell6"))
+             (15 5 (list (colspan-row '("11111111111111111111" 2) '("22222222222222222222" 1))
+                         (colspan-row '("33333333333333333333" 1) '("44444444444444444444" 2)
+                                      '("55555555555555555555" 1)))
+                 '("1111111111 2222" "3333 4444444444")))
+    (assert-buffer= (buffer-from-lines expected)
+                    (table-buffer (make-table rows (lengths 3 column-width)) width 2))))
+
+(test table-render-with-header
+  (let ((table (make-table (two-rows) (lengths 2 5) :header '("Head1" "Head2"))))
+    (assert-buffer= (lines-buffer "Head1 Head2    " "Cell1 Cell2    " "Cell3 Cell4    ")
+                    (table-buffer table 15 3))))
+
+(test table-render-with-footer
+  (let ((table (make-table (two-rows) (lengths 2 5) :footer '("Foot1" "Foot2"))))
+    (assert-buffer= (lines-buffer "Cell1 Cell2    " "Cell3 Cell4    " "Foot1 Foot2    ")
+                    (table-buffer table 15 3))))
+
+(test table-render-with-header-and-footer
+  (let ((table (make-table (list '("Cell1" "Cell2")) (lengths 2 5)
+                           :header '("Head1" "Head2") :footer '("Foot1" "Foot2"))))
+    (assert-buffer= (lines-buffer "Head1 Head2    " "Cell1 Cell2    " "Foot1 Foot2    ")
+                    (table-buffer table 15 3))))
+
+(test table-render-with-header-margin
+  (let ((table (make-table (two-rows) (lengths 2 5)
+                           :header (make-table-row '("Head1" "Head2") :bottom-margin 1))))
+    (assert-buffer= (lines-buffer "Head1 Head2    " "               " "Cell1 Cell2    ")
+                    (table-buffer table 15 3))))
+
+(test table-render-with-footer-margin
+  (let ((table (make-table (list '("Cell1" "Cell2")) (lengths 2 5)
+                           :footer (make-table-row '("Foot1" "Foot2") :top-margin 1))))
+    (assert-buffer= (lines-buffer "Cell1 Cell2    " "               " "Foot1 Foot2    ")
+                    (table-buffer table 15 3))))
+
+(test table-render-with-row-margin
+  (let ((table (make-table (list (make-table-row '("Cell1" "Cell2") :bottom-margin 1)
+                                 '("Cell3" "Cell4"))
+                           (lengths 2 5))))
+    (assert-buffer= (lines-buffer "Cell1 Cell2    " "               " "Cell3 Cell4    ")
+                    (table-buffer table 15 3))))
+
+(test table-render-with-tall-row
+  (let ((table (make-table (list '("Cell1" "Cell2")
+                                 (make-table-row (list (format nil "Cell3-Line1~%Cell3-Line2~%Cell3-Line3")
+                                                       (format nil "Cell4-Line1~%Cell4-Line2~%Cell4-Line3"))
+                                                 :height 3))
+                           (lengths 2 11))))
+    (assert-buffer= (lines-buffer "Cell1       Cell2      " "Cell3-Line1 Cell4-Line1"
+                                  "Cell3-Line2 Cell4-Line2")
+                    (table-buffer table 23 3))))
+
+(test table-render-with-alignment
+  (let ((table (make-table (list (list (line "Left" :alignment :left))
+                                 (list (line "Center" :alignment :center))
+                                 (list (line "Right" :alignment :right)))
+                           (list (constraint-percentage 100)))))
+    (assert-buffer= (lines-buffer "Left      " "  Center  " "     Right")
+                    (table-buffer table 10 3))))
+
+(test table-render-with-overflow-does-not-panic
+  (let ((table (make-table '() (list (constraint-min 20))
+                           :header (list (line "" :alignment :right))
+                           :footer (list (line "" :alignment :right)))))
+    (table-buffer table 20 3)))
+
+(test table-render-with-selected-column-and-incorrect-width-count-does-not-panic
+  (let ((table (make-table (list '("Row1" "Row2" "Row3")) (lengths 1 10)))
+        (buffer (buffer (rect 0 0 20 3))))
+    (render-stateful table (rect 0 0 20 3) buffer (make-table-state :selected-column 2))))
+
+(test table-render-with-selected
+  (let ((table (make-table (two-rows) (lengths 2 5) :row-highlight-style (style :fg :red)
+                                                    :highlight-symbol ">>"))
+        (state (make-table-state :selected 0)))
+    (assert-buffer= (buffer-from-lines (list (red ">>Cell1 Cell2  ") "  Cell3 Cell4  "
+                                             "               "))
+                    (stateful-buffer table state 15 3))))
+
+(test table-render-with-selected-column
+  (let ((table (make-table (two-rows) (lengths 2 5) :column-highlight-style (style :fg :blue)
+                                                    :highlight-symbol ">>"))
+        (state (make-table-state :selected-column 1)))
+    (assert-buffer= (lines-buffer (line (list "Cell1" " " (blue "Cell2") "    "))
+                                  (line (list "Cell3" " " (blue "Cell4") "    "))
+                                  (line (list "      " (blue "     ") "    ")))
+                    (stateful-buffer table state 15 3))))
+
+(defun nine-cells ()
+  (list '("Cell1" "Cell2" "Cell3") '("Cell4" "Cell5" "Cell6") '("Cell7" "Cell8" "Cell9")))
+
+(test table-render-with-selected-cell
+  (let ((table (make-table (nine-cells) (lengths 3 5) :highlight-symbol ">>"
+                                                      :cell-highlight-style (style :fg :green)))
+        (state (make-table-state :selected 1 :selected-column 2)))
+    (assert-buffer= (lines-buffer (line (list "  Cell1 " "Cell2 " "Cell3"))
+                                  (line (list ">>Cell4 Cell5 " (green "Cell6") " "))
+                                  (line (list "  Cell7 " "Cell8 " "Cell9"))
+                                  (line (list "                    ")))
+                    (stateful-buffer table state 20 4))))
+
+(test table-render-with-selected-row-and-column
+  (let ((table (make-table (nine-cells) (lengths 3 5) :highlight-symbol ">>"
+                                                      :row-highlight-style (style :fg :red)
+                                                      :column-highlight-style (style :fg :blue)))
+        (state (make-table-state :selected 1 :selected-column 2)))
+    (assert-buffer= (lines-buffer (line (list "  Cell1 " "Cell2 " (blue "Cell3")))
+                                  (line (list (red ">>Cell4 Cell5 ") (blue "Cell6") (red " ")))
+                                  (line (list "  Cell7 " "Cell8 " (blue "Cell9")))
+                                  (line (list "              " (blue "     ") " ")))
+                    (stateful-buffer table state 20 4))))
+
+(test table-render-with-selected-row-and-column-and-cell
+  (let ((table (make-table (nine-cells) (lengths 3 5) :highlight-symbol ">>"
+                                                      :row-highlight-style (style :fg :red)
+                                                      :column-highlight-style (style :fg :blue)
+                                                      :cell-highlight-style (style :fg :green)))
+        (state (make-table-state :selected 1 :selected-column 2)))
+    (assert-buffer= (lines-buffer (line (list "  Cell1 " "Cell2 " (blue "Cell3")))
+                                  (line (list (red ">>Cell4 Cell5 ") (green "Cell6") (red " ")))
+                                  (line (list "  Cell7 " "Cell8 " (blue "Cell9")))
+                                  (line (list "              " (blue "     ") " ")))
+                    (stateful-buffer table state 20 4))))
+
+(test table-render-with-selection-and-offset
+  (do-cases ((selected-row expected-offset expected-items)
+             (nil 50 '("50" "51" "52" "53" "54"))
+             (20 20 '("20" "21" "22" "23" "24"))
+             (49 49 '("49" "50" "51" "52" "53"))
+             (50 50 '("50" "51" "52" "53" "54"))
+             (54 50 '("50" "51" "52" "53" "54"))
+             (55 51 '("51" "52" "53" "54" "55"))
+             (80 76 '("76" "77" "78" "79" "80")))
+    ;; render 100 rows offset at 50, with a selected row
+    (let* ((table (make-table (loop for i below 100 collect (list (princ-to-string i)))
+                              (lengths 1 2)))
+           (buffer (buffer (rect 0 0 2 5)))
+           (state (make-table-state :offset 50 :selected selected-row)))
+      (render-stateful table (rect 0 0 5 5) buffer state)
+      (assert-buffer= (buffer-from-lines expected-items) buffer)
+      (is (= expected-offset (table-state-offset state))))))
+
+(defun selection-case (highlight-spacing columns spacing selection expected &rest keys)
+  "Render a table with one row, ABCDE and 12345, and the highlight symbol >>>."
+  (let ((table (apply #'make-table (list '("ABCDE" "12345")) '()
+                      :highlight-spacing highlight-spacing :highlight-symbol ">>>"
+                      :column-spacing spacing keys)))
+    (assert-buffer= (buffer-from-lines expected)
+                    (stateful-buffer table (make-table-state :selected selection) columns 3))))
+
+(test table-excess-area-highlight-symbol-and-column-spacing-allocation
+  ;; no highlight symbol rendered ever
+  (selection-case :never 15 0 nil '("ABCDE  12345   " "               " "               "))
+  ;; as a reference, this is what happens when the widths are given
+  (assert-buffer= (lines-buffer "ABCDE12345     " "               " "               ")
+                  (table-buffer (make-table (list '("ABCDE" "12345")) '(5 5) :column-spacing 0) 15 3))
+  (selection-case :never 15 0 0 '("ABCDE  12345   " "               " "               "))
+  ;; no symbol because no selection is made
+  (selection-case :when-selected 15 0 nil '("ABCDE  12345   " "               " "               "))
+  ;; the symbol, because a selection is made
+  (selection-case :when-selected 15 0 0 '(">>>ABCDE 12345 " "               " "               "))
+  ;; the symbol always rendered, even if no selection is made
+  (selection-case :always 15 0 nil '("   ABCDE 12345 " "               " "               "))
+  (selection-case :always 15 0 0 '(">>>ABCDE 12345 " "               " "               ")))
+
+(test table-insufficient-area-highlight-symbol-and-column-spacing-allocation
+  ;; column spacing is prioritized over every other constraint
+  (selection-case :never 10 1 nil '("ABCDE 1234" "          " "          "))
+  (selection-case :when-selected 10 1 nil '("ABCDE 1234" "          " "          "))
+  ;; space for the highlight symbol is always allocated before the columns
+  (selection-case :always 10 1 nil '("   ABC 123" "          " "          "))
+  (selection-case :always 9 1 nil '("   ABC 12" "         " "         "))
+  (selection-case :always 8 1 nil '("   AB 12" "        " "        "))
+  (selection-case :always 7 1 nil '("   AB 1" "       " "       "))
+  (assert-buffer= (lines-buffer "   ABCDE 1" "          " "          ")
+                  (table-buffer (make-table (list '("ABCDE" "12345")) '()
+                                            :highlight-spacing :always :flex :legacy
+                                            :highlight-symbol ">>>" :column-spacing 1)
+                                10 3))
+  (assert-buffer= (lines-buffer "   ABC 123" "          " "          ")
+                  (table-buffer (make-table (list '("ABCDE" "12345")) '()
+                                            :highlight-spacing :always :flex :start
+                                            :highlight-symbol ">>>" :column-spacing 1)
+                                10 3))
+  (selection-case :never 10 1 0 '("ABCDE 1234" "          " "          "))
+  (selection-case :when-selected 10 1 0 '(">>>ABC 123" "          " "          "))
+  (selection-case :always 10 1 0 '(">>>ABC 123" "          " "          ")))
+
+(test table-insufficient-area-highlight-symbol-allocation-with-no-column-spacing
+  (selection-case :never 10 0 nil '("ABCDE12345" "          " "          "))
+  (selection-case :when-selected 10 0 nil '("ABCDE12345" "          " "          "))
+  ;; the highlight symbol is prioritized over all constraints, even fixed lengths
+  (selection-case :always 10 0 nil '("   ABCD123" "          " "          "))
+  (selection-case :never 10 0 0 '("ABCDE12345" "          " "          "))
+  (selection-case :when-selected 10 0 0 '(">>>ABCD123" "          " "          "))
+  (selection-case :always 10 0 0 '(">>>ABCD123" "          " "          ")))
+
+(test table-render-in-minimal-buffer
+  (let* ((buffer (buffer (rect 0 0 1 1)))
+         (table (make-table (list '("Cell1" "Cell2" "Cell3") '("Cell4" "Cell5" "Cell6")) (lengths 3 10)
+                            :header '("Header1" "Header2" "Header3")
+                            :footer '("Footer1" "Footer2" "Footer3"))))
+    ;; this does not fail, even if the buffer is too small to render the table
+    (render table (buffer-area buffer) buffer)
+    (assert-buffer= (lines-buffer " ") buffer)))
+
+(test table-render-in-zero-size-buffer
+  (let* ((buffer (buffer (rect-zero)))
+         (table (make-table (list '("Cell1" "Cell2" "Cell3") '("Cell4" "Cell5" "Cell6")) (lengths 3 10)
+                            :header '("Header1" "Header2" "Header3")
+                            :footer '("Footer1" "Footer2" "Footer3"))))
+    (render table (buffer-area buffer) buffer)
+    (is (rect-empty-p (buffer-area buffer)))))
+
+(test table-with-selection-and-column-spans
+  (flet ((cells ()
+           (list (make-table-cell "ABCDEFGHIJK" :column-span 2)
+                 (make-table-cell "12345678901")
+                 (make-table-cell "XYZXYZXYZXY"))))
+    (do-cases ((highlight-spacing selection expected)
+               (:always nil '("   ABCDEFGH 123" "               " "               "))
+               (:always 0 '(">>>ABCDEFGH 123" "               " "               "))
+               (:when-selected nil '("ABCDEFGHIJ 1234" "               " "               "))
+               (:when-selected 0 '(">>>ABCDEFGH 123" "               " "               ")))
+      (let ((table (make-table (list (make-table-row (cells))) '()
+                               :highlight-spacing highlight-spacing :highlight-symbol ">>>"
+                               :column-spacing 1)))
+        (assert-buffer= (buffer-from-lines expected)
+                        (stateful-buffer table (make-table-state :selected selection) 15 3))))))
+
+;;; Things Ratatui does not test
+
+(defun buffer-line-string (buffer y)
+  "The symbols of the row Y of BUFFER as a string."
+  (with-output-to-string (stream)
+    (loop for x from (rect-left (buffer-area buffer)) below (rect-right (buffer-area buffer))
+          do (write-string (cell-symbol (buffer-ref buffer x y)) stream))))
+
+(test table-only-makes-the-rows-near-the-visible-ones
+  ;; The rows that are not near the offset or the selection are not made into rows (their cells
+  ;; would signal an error), so rendering a table of 100000 rows costs as much as one of 10.
+  (let ((rows (make-array 100000 :initial-element '(:poison :poison))))
+    (loop for i in '(0 1 2 3 4 99996 99997 99998 99999)
+          do (setf (svref rows i) (list (format nil "r~D" i) "x")))
+    (let ((table (make-table rows (lengths 2 6))))
+      (is (= 2 (table-column-count table)))
+      ;; select-last, with the state not yet corrected
+      (let ((state (make-table-state)))
+        (table-state-select-last state)
+        (let ((buffer (stateful-buffer table state 14 3)))
+          (is (= 99997 (table-state-offset state)))
+          (is (= 99999 (table-state-selected state)))
+          (is (string= "r99997 x" (string-right-trim " " (buffer-line-string buffer 0))))
+          (is (string= "r99999 x" (string-right-trim " " (buffer-line-string buffer 2))))))
+      ;; the first rows
+      (let ((buffer (table-buffer table 14 3)))
+        (is (string= "r0     x" (string-right-trim " " (buffer-line-string buffer 0))))
+        (is (string= "r2     x" (string-right-trim " " (buffer-line-string buffer 2))))))))
+
+(test table-with-a-selection-past-the-end-is-brought-back
+  (let ((table (make-table '(("a") ("b") ("c")) (lengths 1 3)))
+        (state (make-table-state :selected 10 :offset 10 :selected-column 5)))
+    (stateful-buffer table state 3 2)
+    (is (= 2 (table-state-selected state)))
+    (is (= 0 (table-state-selected-column state)))
+    (is (= 2 (table-state-offset state)))))
