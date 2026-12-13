@@ -211,6 +211,11 @@
    #:table-highlight-spacing #:table-flex #:table-row-at #:table-column-count
    #:table-selection-width #:table-column-widths #:table-cell-area #:table-visible-rows
 
+   ;; tabs
+   #:tabs #:tabs-p #:make-tabs #:tabs-with #:tabs-width #:tabs-block #:tabs-titles
+   #:tabs-selected #:tabs-style #:tabs-highlight-style #:tabs-divider #:tabs-padding-left
+   #:tabs-padding-right
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
