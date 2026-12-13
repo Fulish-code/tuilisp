@@ -205,6 +205,11 @@
    #:table-row #:table-row-p #:make-table-row #:ensure-table-row #:table-row-with
    #:table-row-cells #:table-row-height #:table-row-top-margin #:table-row-bottom-margin
    #:table-row-style #:table-row-height-with-margin
+   #:table #:table-p #:make-table #:table-with #:table-rows #:table-widths #:table-header
+   #:table-footer #:table-column-spacing #:table-block #:table-style #:table-row-highlight-style
+   #:table-column-highlight-style #:table-cell-highlight-style #:table-highlight-symbol
+   #:table-highlight-spacing #:table-flex #:table-row-at #:table-column-count
+   #:table-selection-width #:table-column-widths #:table-cell-area #:table-visible-rows
 
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
