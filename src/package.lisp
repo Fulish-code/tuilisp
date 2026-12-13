@@ -236,6 +236,14 @@
    #:line-gauge-ratio #:line-gauge-label #:line-gauge-style #:line-gauge-filled-symbol
    #:line-gauge-unfilled-symbol #:line-gauge-filled-style #:line-gauge-unfilled-style
 
+   ;; sparkline
+   #:render-direction #:render-direction-string #:parse-render-direction #:u64
+   #:sparkline-bar #:sparkline-bar-p #:make-sparkline-bar #:ensure-sparkline-bar
+   #:sparkline-bar-value #:sparkline-bar-style
+   #:sparkline #:sparkline-p #:make-sparkline #:sparkline-with #:sparkline-block
+   #:sparkline-style #:sparkline-absent-value-style #:sparkline-absent-value-symbol
+   #:sparkline-data #:sparkline-max #:sparkline-bar-set #:sparkline-direction
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
