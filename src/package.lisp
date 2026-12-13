@@ -244,6 +244,16 @@
    #:sparkline-style #:sparkline-absent-value-style #:sparkline-absent-value-symbol
    #:sparkline-data #:sparkline-max #:sparkline-bar-set #:sparkline-direction
 
+   ;; bar chart
+   #:bar #:bar-p #:make-bar #:bar-with #:ensure-bar #:bar-value #:bar-label #:bar-style
+   #:bar-value-style #:bar-text-value
+   #:bar-group #:bar-group-p #:make-bar-group #:bar-group-with #:ensure-bar-group
+   #:bar-group-label #:bar-group-bars
+   #:bar-chart #:bar-chart-p #:make-bar-chart #:bar-chart-with #:bar-chart-add-data
+   #:bar-chart-block #:bar-chart-bar-width #:bar-chart-bar-gap #:bar-chart-group-gap
+   #:bar-chart-bar-set #:bar-chart-bar-style #:bar-chart-value-style #:bar-chart-label-style
+   #:bar-chart-style #:bar-chart-data #:bar-chart-max #:bar-chart-direction
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
