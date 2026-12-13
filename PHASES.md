@@ -217,6 +217,11 @@ locally; CI covers CCL and ECL.
 
 **Done when:** each widget's tests are ported; a tabbed demo shows them all.
 
+**Status:** done. `list`, `table`, `tabs`, `scrollbar`, `gauge`, `line-gauge`, `sparkline` and
+`bar-chart` are ported with their tests, and `examples/data-widgets.lisp` is the tabbed demo (it was
+compiled and rendered into a buffer; it was not run on an interactive terminal). Only SBCL was run
+locally; CI covers CCL and ECL.
+
 ## Phase 9 — Graphics (v0.9.0)
 
 - `canvas` with markers (braille, half block, block, dot, bar, pixel) and layers.

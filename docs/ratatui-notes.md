@@ -391,3 +391,32 @@ Choices made while porting, so later phases stay consistent.
 - **Tests** compare buffers. The merged-border fixtures of `block.rs` are in `tests/data/block/`.
 - **Not ported:** the `WidgetRef` and `StatefulWidgetRef` traits (generic functions make them
   unnecessary) and Rust-only tests of trait bounds and `Debug` output.
+
+## Phase 8 decisions
+
+- **Names that clash with Common Lisp.** `List`, `Table` rows and cells, `Gauge` and the rest are
+  `list-widget`, `list-item`, `table-cell` and `table-row` (`make-list-widget`, `make-table`,
+  `make-tabs`, `make-scrollbar`, `make-gauge`, `make-line-gauge`, `make-sparkline`, `make-bar`,
+  `make-bar-group` and `make-bar-chart`). `...-with` functions return changed copies.
+- **States are mutable structures** (`list-state`, `table-state`, `scrollbar-state`) whose accessors
+  can be set with `setf`. `render` of a stateful widget uses a fresh default state.
+- **Large data renders in time proportional to the visible rows.** Items and rows are converted
+  when they are drawn, and the scroll window is computed in closed form instead of by walking from
+  the offset; the tests compare it with a literal port of Ratatui's loops on random inputs. The
+  table caches its column count. The bar chart and the sparkline only draw what fits, but look at
+  all the values to find the maximum when no `max` is given.
+- **`Table::new` takes the widths as a required argument**, as Ratatui does, and the deprecated
+  `highlight_style` is `row-highlight-style` only.
+- **Enums are keywords**: highlight spacing, scrollbar orientation, scroll direction, render
+  direction. The strum `Display` and `FromStr` are `...-string` and `parse-...` functions.
+- **Numbers.** Gauges keep the ratio as a double float. Rounding follows Rust: `f64::round` (half
+  away from zero) for the gauge label and the filled width, and ties to even for the `{:3.0}` of
+  the line gauge. Bar values are integers up to 2^64-1 and are scaled with integer arithmetic.
+- **Cells outside the buffer are skipped** by the scrollbar and the bar chart, where Ratatui
+  indexes the buffer and can panic.
+- **Bar values** follow Ratatui in using the UTF-8 length of the text where it measures bytes.
+- **Not ported:** the width_cjk tests of `Tabs` (the library has no CJK widths), the deprecated
+  `LineGauge::gauge_style` and `line_set`, collect and `From` conversions of Rust collections (lists
+  and vectors are accepted instead), the serde tests, and the `WidgetRef` and trait-object tests.
+  The tests of `ratatui/tests/widgets_*.rs` are ported for gauge and bar chart by rendering into a
+  buffer instead of a `Terminal` with a test backend.
