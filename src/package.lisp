@@ -229,6 +229,13 @@
    #:scrollbar-begin-symbol #:scrollbar-begin-style #:scrollbar-end-symbol #:scrollbar-end-style
    #:scrollbar-part-lengths
 
+   ;; gauges
+   #:gauge #:gauge-p #:make-gauge #:gauge-with #:gauge-block #:gauge-ratio #:gauge-label
+   #:gauge-use-unicode #:gauge-style #:gauge-gauge-style
+   #:line-gauge #:line-gauge-p #:make-line-gauge #:line-gauge-with #:line-gauge-block
+   #:line-gauge-ratio #:line-gauge-label #:line-gauge-style #:line-gauge-filled-symbol
+   #:line-gauge-unfilled-symbol #:line-gauge-filled-style #:line-gauge-unfilled-style
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
