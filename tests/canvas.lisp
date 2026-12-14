@@ -323,3 +323,315 @@
                       (buffer-set-style expected (rect 1 0 1 1) (style :fg :red))
                       expected)
                     buffer)))
+
+;;; Points
+
+(test points-draw-dots
+  (let ((canvas (make-canvas :marker :dot :x-bounds '(0 4) :y-bounds '(0 2)
+                             :paint (lambda (context)
+                                      (canvas-context-draw
+                                       context (make-points '((0 0) (2 1) (4 2) (5 2) (1 -1))
+                                                            :color :green))))))
+    (assert-buffer= (let ((expected (lines-buffer (u "    " #x2022) (u "  " #x2022 "  ")
+                                                  (u #x2022 "    "))))
+                      (dolist (position '((4 0) (2 1) (0 2)))
+                        (buffer-set-style expected (rect (first position) (second position) 1 1)
+                                          (style :fg :green)))
+                      expected)
+                    (render-canvas canvas 5 3 " "))))
+
+(test points-accept-lists-and-pairs
+  (is (equalp #(1d0 2d0 3d0 4d0) (points-coords (make-points '((1 2) (3 . 4))))))
+  (is (equalp #(1d0 2d0 3d0 4d0) (points-coords (make-points (vector '(1 2) '(3 4))))))
+  (is (equalp #() (points-coords (make-points '()))))
+  (is (eq :red (points-color (make-points '() :color :red)))))
+
+;;; Shapes drawn with every marker (canvas.rs)
+
+(defun lines-with-x (&rest lines)
+  (apply #'lines-buffer lines))
+
+(defun render-shapes (marker shapes width height bounds)
+  "A buffer WIDTH by HEIGHT filled with x symbols with SHAPES drawn on a canvas with MARKER and
+BOUNDS (the X and Y bounds are the same)."
+  (let ((canvas (make-canvas :marker marker :x-bounds bounds :y-bounds bounds
+                             :paint (lambda (context)
+                                      (dolist (shape shapes)
+                                        (canvas-context-draw context shape))))))
+    (render-canvas canvas width height)))
+
+(test horizontal-with-vertical-lines
+  (let ((horizontal (make-canvas-line 0 0 10 0))
+        (vertical (make-canvas-line 0 0 0 10)))
+    (do-cases ((marker expected)
+               (:block (list (u #x2588 "xxxx") (u #x2588 "xxxx") (u #x2588 "xxxx") (u #x2588 "xxxx")
+                             (rep #x2588 5)))
+               (:half-block (list (u #x2588 "xxxx") (u #x2588 "xxxx") (u #x2588 "xxxx")
+                                  (u #x2588 "xxxx") (u #x2588 #x2584 #x2584 #x2584 #x2584)))
+               (:bar (list (u #x2584 "xxxx") (u #x2584 "xxxx") (u #x2584 "xxxx") (u #x2584 "xxxx")
+                           (rep #x2584 5)))
+               (:braille (list (u #x2847 "xxxx") (u #x2847 "xxxx") (u #x2847 "xxxx")
+                               (u #x2847 "xxxx") (u #x28C7 #x28C0 #x28C0 #x28C0 #x28C0)))
+               (:quadrant (list (u #x258C "xxxx") (u #x258C "xxxx") (u #x258C "xxxx")
+                                (u #x258C "xxxx") (u #x2599 #x2584 #x2584 #x2584 #x2584)))
+               (:sextant (list (u #x258C "xxxx") (u #x258C "xxxx") (u #x258C "xxxx")
+                               (u #x258C "xxxx") (u #x1FB32 #x1FB2D #x1FB2D #x1FB2D #x1FB2D)))
+               (:octant (list (u #x258C "xxxx") (u #x258C "xxxx") (u #x258C "xxxx")
+                              (u #x258C "xxxx") (u #x1CDC0 #x2582 #x2582 #x2582 #x2582)))
+               ('(:custom #\×) (list (u #xD7 "xxxx") (u #xD7 "xxxx") (u #xD7 "xxxx")
+                                     (u #xD7 "xxxx") (rep #xD7 5)))
+               ('(:custom #\+) (list "+xxxx" "+xxxx" "+xxxx" "+xxxx" "+++++"))
+               (:dot (list (u #x2022 "xxxx") (u #x2022 "xxxx") (u #x2022 "xxxx") (u #x2022 "xxxx")
+                           (rep #x2022 5))))
+      (let ((expected (apply #'lines-buffer expected))
+            (rendered (render-shapes marker (list vertical horizontal) 5 5 '(0 10))))
+        ;; the colors are not checked here, only the symbols
+        (is (equal (loop for cell across (buffer-content expected) collect (cell-symbol cell))
+                   (loop for cell across (buffer-content rendered) collect (cell-symbol cell)))
+            "marker ~S" marker)))))
+
+(test diagonal-lines
+  (let ((diagonal-up (make-canvas-line 0 0 10 10))
+        (diagonal-down (make-canvas-line 0 10 10 0)))
+    (do-cases ((marker expected)
+               (:block (list (u #x2588 "xxx" #x2588) (u "x" #x2588 "x" #x2588 "x")
+                             (u "xx" #x2588 "xx") (u "x" #x2588 "x" #x2588 "x")
+                             (u #x2588 "xxx" #x2588)))
+               (:half-block (list (u #x2588 "xxx" #x2588) (u "x" #x2588 "x" #x2588 "x")
+                                  (u "xx" #x2588 "xx") (u "x" #x2588 "x" #x2588 "x")
+                                  (u #x2588 "xxx" #x2588)))
+               (:bar (list (u #x2584 "xxx" #x2584) (u "x" #x2584 "x" #x2584 "x")
+                           (u "xx" #x2584 "xx") (u "x" #x2584 "x" #x2584 "x")
+                           (u #x2584 "xxx" #x2584)))
+               (:braille (list (u #x28A3 "xxx" #x285C) (u "x" #x28A3 "x" #x285C "x")
+                               (u "xx" #x28FF "xx") (u "x" #x285C "x" #x28A3 "x")
+                               (u #x285C "xxx" #x28A3)))
+               (:quadrant (list (u #x259A "xxx" #x259E) (u "x" #x259A "x" #x259E "x")
+                                (u "xx" #x2588 "xx") (u "x" #x259E "x" #x259A "x")
+                                (u #x259E "xxx" #x259A)))
+               (:sextant (list (u #x1FB27 "xxx" #x1FB14) (u "x" #x1FB27 "x" #x1FB14 "x")
+                               (u "xx" #x2588 "xx") (u "x" #x1FB18 "x" #x1FB23 "x")
+                               (u #x1FB18 "xxx" #x1FB23)))
+               (:octant (list (u #x259A "xxx" #x259E) (u "x" #x259A "x" #x259E "x")
+                              (u "xx" #x2588 "xx") (u "x" #x259E "x" #x259A "x")
+                              (u #x259E "xxx" #x259A)))
+               ('(:custom #\×) (list (u #xD7 "xxx" #xD7) (u "x" #xD7 "x" #xD7 "x")
+                                     (u "xx" #xD7 "xx") (u "x" #xD7 "x" #xD7 "x")
+                                     (u #xD7 "xxx" #xD7)))
+               ('(:custom #\+) (list "+xxx+" "x+x+x" "xx+xx" "x+x+x" "+xxx+"))
+               (:dot (list (u #x2022 "xxx" #x2022) (u "x" #x2022 "x" #x2022 "x")
+                           (u "xx" #x2022 "xx") (u "x" #x2022 "x" #x2022 "x")
+                           (u #x2022 "xxx" #x2022))))
+      (let ((expected (apply #'lines-buffer expected))
+            (rendered (render-shapes marker (list diagonal-down diagonal-up) 5 5 '(0 10))))
+        (is (equal (loop for cell across (buffer-content expected) collect (cell-symbol cell))
+                   (loop for cell across (buffer-content rendered) collect (cell-symbol cell)))
+            "marker ~S" marker)))))
+
+;;; Lines (canvas/line.rs)
+
+(defun dot-lines-buffer (lines)
+  "The buffer of LINES, with a red foreground on the dots."
+  (let ((buffer (buffer-from-lines lines)))
+    (loop for cell across (buffer-content buffer)
+          when (string= (cell-symbol cell) (u #x2022))
+            do (cell-set-style cell (style :fg :red)))
+    buffer))
+
+(defun render-dot-shape (shape)
+  (let ((buffer (buffer (rect 0 0 10 10))))
+    (render (make-canvas :marker :dot :x-bounds '(0 10) :y-bounds '(0 10)
+                         :paint (lambda (context) (canvas-context-draw context shape)))
+            (buffer-area buffer) buffer)
+    buffer))
+
+(defun picture (&rest rows)
+  "The lines of ROWS, strings in which # is a dot, as the strings of the buffer."
+  (mapcar (lambda (row) (substitute-string row #\# (u #x2022))) rows))
+
+(defun substitute-string (string char replacement)
+  (apply #'concatenate 'string
+         (map 'list (lambda (c) (if (char= c char) replacement (string c))) string)))
+
+(defparameter *blank* "          ")
+
+(defun blank-rows (count) (loop repeat count collect *blank*))
+
+(defun red-line (x1 y1 x2 y2)
+  (make-canvas-line x1 y1 x2 y2 :color :red))
+
+(defun diagonal-rows ()
+  (loop for i below 10
+        collect (let ((row (make-string 10 :initial-element #\Space)))
+                  (setf (char row (- 9 i)) #\#)
+                  row)))
+
+(test lines-off-the-grid-and-straight
+  (do-cases ((line rows)
+             ((red-line -1 0 -1 10) (blank-rows 10))
+             ((red-line 0 -1 10 -1) (blank-rows 10))
+             ((red-line -10 5 -1 5) (blank-rows 10))
+             ((red-line 5 11 5 20) (blank-rows 10))
+             ((red-line -10 0 5 0) (append (blank-rows 9) (list "######    ")))
+             ((red-line -1 -1 10 10)
+              (diagonal-rows))
+             ((red-line 0 0 11 11)
+              (diagonal-rows))
+             ((red-line -1 -1 11 11)
+              (diagonal-rows))
+             ((red-line 0 0 10 0) (append (blank-rows 9) (list "##########")))
+             ((red-line 10 10 0 10) (cons "##########" (blank-rows 9)))
+             ((red-line 0 0 0 10) (loop repeat 10 collect "#         "))
+             ((red-line 10 10 10 0) (loop repeat 10 collect "         #"))
+             ((red-line 0 0 10 5)
+              (append (blank-rows 5) '("        ##" "      ##  " "    ##    " "  ##      "
+                                       "##        ")))
+             ((red-line 10 0 0 5)
+              (append (blank-rows 5) '("##        " "  ##      " "    ##    " "      ##  "
+                                       "        ##")))
+             ((red-line 0 0 5 10)
+              '("     #    " "    #     " "    #     " "   #      " "   #      " "  #       "
+                "  #       " " #        " " #        " "#         "))
+             ((red-line 0 10 5 0)
+              '("#         " " #        " " #        " "  #       " "  #       " "   #      "
+                "   #      " "    #     " "    #     " "     #    ")))
+    (let ((rows (apply #'picture rows)))
+      (assert-buffer= (dot-lines-buffer (mapcar (lambda (r) (substitute #\Space #\. r)) rows))
+                      (render-dot-shape line)))))
+
+(defun red-filled (x1 y1 x2 y2 fill)
+  (make-filled-line x1 y1 x2 y2 fill :color :red))
+
+(defun staircase-rows (&key (fill t))
+  "Rows of a filled diagonal that rises to the right: the dots of row I are the last I+1 columns."
+  (loop for i below 10
+        collect (let ((row (make-string 10 :initial-element #\Space)))
+                  (loop for c from (- 9 i) below 10
+                        do (setf (char row c) #\#))
+                  (unless fill (fill row #\Space :end (- 9 i)))
+                  row)))
+
+(test filled-lines
+  (let ((full (loop repeat 10 collect "##########")))
+    (do-cases ((line rows)
+               ((red-filled -1 0 -1 10 0) (blank-rows 10))
+               ((red-filled 0 -1 10 -1 0) (blank-rows 10))
+               ((red-filled -10 5 -1 5 0) (blank-rows 10))
+               ((red-filled 5 11 5 20 0) (blank-rows 10))
+               ((red-filled -10 0 5 0 -10) (append (blank-rows 9) (list "######    ")))
+               ((red-filled 0 0 10 10 0) (staircase-rows))
+               ((red-filled 0 0 11 11 0) (staircase-rows))
+               ((red-filled -1 -1 11 11 0) (staircase-rows))
+               ((red-filled 0 0 10 0 0) (append (blank-rows 9) (list "##########")))
+               ((red-filled 0 0 10 0 10) full)
+               ((red-filled 10 10 0 10 10) (cons "##########" (blank-rows 9)))
+               ((red-filled 10 10 0 10 0) full)
+               ((red-filled 0 0 0 10 0) (loop repeat 10 collect "#         "))
+               ((red-filled 10 10 10 0 0) (loop repeat 10 collect "         #"))
+               ((red-filled 0 0 10 5 0)
+                (append (blank-rows 5) '("        ##" "      ####" "    ######" "  ########"
+                                         "##########")))
+               ((red-filled 10 0 0 5 0)
+                (append (blank-rows 5) '("##        " "####      " "######    " "########  "
+                                         "##########")))
+               ((red-filled 0 0 5 10 0)
+                '("     #    " "    ##    " "    ##    " "   ###    " "   ###    " "  ####    "
+                  "  ####    " " #####    " " #####    " "######    "))
+               ((red-filled 0 10 5 0 0)
+                '("#         " "##        " "##        " "###       " "###       " "####      "
+                  "####      " "#####     " "#####     " "######    "))
+               ((red-filled 0 0 10 10 5)
+                '("         #" "        ##" "       ###" "      ####" "     #####" "##########"
+                  "####      " "###       " "##        " "#         "))
+               ((red-filled 0 0 10 10 7)
+                '("         #" "        ##" "       ###" "##########" "######    " "#####     "
+                  "####      " "###       " "##        " "#         ")))
+      (let ((rows (apply #'picture rows)))
+        (assert-buffer= (dot-lines-buffer rows) (render-dot-shape line))))))
+
+;;; Rectangles (canvas/rectangle.rs)
+
+(defun render-rectangle (marker rect)
+  (let ((buffer (buffer rect)))
+    (render (make-canvas :marker marker :x-bounds '(0 10) :y-bounds '(0 10)
+                         :paint (lambda (context)
+                                  (canvas-context-draw
+                                   context (make-rectangle 0 0 10 10 :color :red))))
+            (buffer-area buffer) buffer)
+    buffer))
+
+(defun frame-rows (top middle bottom)
+  (append (list top) (loop repeat 8 collect middle) (list bottom)))
+
+(test rectangle-draws-block-lines
+  (let ((expected (buffer-from-lines (frame-rows (rep #x2588 10) (u #x2588 "        " #x2588)
+                                                 (rep #x2588 10))))
+        (rect (rect 0 0 10 10)))
+    (buffer-set-style expected rect (style :fg :red :bg :red))
+    (buffer-set-style expected (rect-inner rect (margin 1 1)) (style-reset))
+    (assert-buffer= expected (render-rectangle :block rect))))
+
+(test rectangle-draws-half-block-lines
+  (let ((expected (buffer-from-lines
+                   (frame-rows (u #x2588 (rep #x2580 8) #x2588) (u #x2588 "        " #x2588)
+                               (u #x2588 (rep #x2584 8) #x2588))))
+        (rect (rect 0 0 10 10)))
+    (buffer-set-style expected rect (style :fg :red :bg :red))
+    (buffer-set-style expected (rect-inner rect (margin 1 0)) (fg (style-reset) :red))
+    (buffer-set-style expected (rect-inner rect (margin 1 1)) (style-reset))
+    (assert-buffer= expected (render-rectangle :half-block rect))))
+
+(test rectangle-draws-braille-lines
+  (let ((buffer (buffer (rect 0 0 10 10))))
+    (render (make-canvas :marker :braille :x-bounds '(0 20) :y-bounds '(0 20)
+                         :paint (lambda (context)
+                                  ;; the outside part of the braille, then the inside part
+                                  (canvas-context-draw
+                                   context (make-rectangle 0 0 20 20 :color :red))
+                                  (canvas-context-draw
+                                   context (make-rectangle 4 4 12 12 :color :green))))
+            (buffer-area buffer) buffer)
+    (let ((expected (lines-buffer
+                     (u #x284F (rep #x2809 8) #x28B9)
+                     (u #x2847 "        " #x28B8)
+                     (u #x2847 " " #x284F (rep #x2809 4) #x28B9 " " #x28B8)
+                     (u #x2847 " " #x2847 "    " #x28B8 " " #x28B8)
+                     (u #x2847 " " #x2847 "    " #x28B8 " " #x28B8)
+                     (u #x2847 " " #x2847 "    " #x28B8 " " #x28B8)
+                     (u #x2847 " " #x2847 "    " #x28B8 " " #x28B8)
+                     (u #x2847 " " #x28C7 (rep #x28C0 4) #x28F8 " " #x28B8)
+                     (u #x2847 "        " #x28B8)
+                     (u #x28C7 (rep #x28C0 8) #x28F8)))
+          (area (rect 0 0 10 10)))
+      (buffer-set-style expected area (style :fg :red))
+      (buffer-set-style expected (rect-inner area (margin 1 1)) (style-reset))
+      (buffer-set-style expected (rect-inner area (margin 2 2)) (style :fg :green))
+      (buffer-set-style expected (rect-inner area (margin 3 3)) (style-reset))
+      (assert-buffer= expected buffer))))
+
+(test rectangle-draws-x-and-plus-lines
+  (do-cases ((marker symbol) ('(:custom #\×) (u #xD7)) ('(:custom #\+) "+"))
+    (let ((expected (buffer-from-lines
+                     (frame-rows (apply #'concatenate 'string (loop repeat 10 collect symbol))
+                                 (u symbol "        " symbol)
+                                 (apply #'concatenate 'string (loop repeat 10 collect symbol)))))
+          (rect (rect 0 0 10 10)))
+      (buffer-set-style expected rect (style :fg :red))
+      (buffer-set-style expected (rect-inner rect (margin 1 0)) (fg (style-reset) :red))
+      (buffer-set-style expected (rect-inner rect (margin 1 1)) (style-reset))
+      (assert-buffer= expected (render-rectangle marker rect)))))
+
+;;; Circles (canvas/circle.rs)
+
+(test circle-draws
+  (let ((buffer (buffer (rect 0 0 10 5))))
+    (render (make-canvas :marker :braille :x-bounds '(-10 10) :y-bounds '(-10 10)
+                         :paint (lambda (context)
+                                  (canvas-context-draw context (make-circle 5 2 5))))
+            (buffer-area buffer) buffer)
+    (assert-buffer= (lines-buffer (u "      " #x28C0 #x28C0 #x28C0 " ")
+                                  (u "     " #x285E #x2801 " " #x2808 #x28A3)
+                                  (u "     " #x2887 #x2840 " " #x2880 #x287C)
+                                  (u "      " #x2809 #x2809 #x2809 " ")
+                                  "          ")
+                    buffer)))

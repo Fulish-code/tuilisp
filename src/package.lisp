@@ -268,6 +268,14 @@
    #:painter #:painter-p #:make-painter #:painter-get-point #:painter-paint #:painter-bounds
    #:canvas #:canvas-p #:make-canvas #:canvas-with #:canvas-block #:canvas-x-bounds
    #:canvas-y-bounds #:canvas-paint #:canvas-background-color #:canvas-marker
+   #:points #:points-p #:make-points #:points-coords #:points-color
+   #:canvas-line #:canvas-line-p #:make-canvas-line #:canvas-line-x1 #:canvas-line-y1
+   #:canvas-line-x2 #:canvas-line-y2 #:canvas-line-color
+   #:filled-line #:filled-line-p #:make-filled-line #:filled-line-x1 #:filled-line-y1
+   #:filled-line-x2 #:filled-line-y2 #:filled-line-fill-to-y #:filled-line-color
+   #:rectangle #:rectangle-p #:make-rectangle #:rectangle-x #:rectangle-y #:rectangle-width
+   #:rectangle-height #:rectangle-color
+   #:circle #:circle-p #:make-circle #:circle-x #:circle-y #:circle-radius #:circle-color
 
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg

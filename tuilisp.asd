@@ -50,6 +50,7 @@
                (:file "date")
                (:file "canvas-grid")
                (:file "canvas")
+               (:file "canvas-shapes")
                (:file "diff")
                (:file "backend")
                (:file "test-backend")
