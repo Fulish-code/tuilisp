@@ -51,6 +51,7 @@
                (:file "canvas-grid")
                (:file "canvas")
                (:file "canvas-shapes")
+               (:file "world-data")
                (:file "diff")
                (:file "backend")
                (:file "test-backend")
