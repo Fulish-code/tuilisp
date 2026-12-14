@@ -279,6 +279,15 @@
    #:map-resolution #:map-resolution-string #:parse-map-resolution
    #:world-map #:world-map-p #:make-world-map #:world-map-resolution #:world-map-color
 
+   ;; chart
+   #:axis #:axis-p #:make-axis #:axis-with #:axis-title #:axis-bounds #:axis-labels #:axis-style
+   #:axis-labels-alignment
+   #:graph-type #:graph-type-string #:parse-graph-type
+   #:legend-position #:legend-position-layout
+   #:dataset #:dataset-p #:make-dataset #:dataset-with #:dataset-name #:dataset-data
+   #:dataset-marker #:dataset-graph-type #:dataset-style #:dataset-fill-to-y
+   #:dataset-point-count
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
