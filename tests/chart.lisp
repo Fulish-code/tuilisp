@@ -209,3 +209,88 @@
                            :x-axis (make-axis :bounds '(0 1)) :y-axis (make-axis :bounds '(0 1))))
         (buffer (buffer (rect-zero))))
     (render chart (buffer-area buffer) buffer)))
+
+;;; The legend
+
+(test dataset-legend-style-is-patched
+  (let* ((long-name (make-dataset :name "Very long name"))
+         (short (make-dataset :name (line "Short name" :alignment :right)))
+         (chart (make-chart (list long-name short)
+                            :hidden-legend-constraints (list 100 100))))
+    (assert-buffer= (lines-buffer (u "    " #x250C (rep #x2500 14) #x2510)
+                                  (u "    " #x2502 "Very long name" #x2502)
+                                  (u "    " #x2502 "    Short name" #x2502)
+                                  (u "    " #x2514 (rep #x2500 14) #x2518)
+                                  "                    ")
+                    (render-chart chart 20 5))))
+
+(test dataset-legend-takes-the-style-of-the-dataset
+  (let* ((chart (make-chart (list (make-dataset :name "Ds" :style (style :fg :red))
+                                  (make-dataset :name (span "Other" (style :bg :blue))))
+                           :hidden-legend-constraints (list 100 100))))
+    (let ((buffer (render-chart chart 20 5)))
+      (is (eq :red (cell-fg (buffer-ref buffer 14 1))))
+      (is (eq :red (cell-fg (buffer-ref buffer 15 1))))
+      ;; the style of a line covers the whole row of the legend
+      (is (eq :red (cell-fg (buffer-ref buffer 18 1))))
+      (is (eq :reset (cell-fg (buffer-ref buffer 19 1))))
+      (is (eq :blue (cell-bg (buffer-ref buffer 14 2)))))))
+
+(test chart-has-a-topleft-legend
+  (let ((chart (make-chart (list (make-dataset :name "Ds1")) :legend-position :top-left)))
+    (assert-buffer= (buffer-from-lines
+                     (append (list (u #x250C (rep #x2500 3) #x2510 (make-string 25 :initial-element #\Space))
+                                   (u #x2502 "Ds1" #x2502 (make-string 25 :initial-element #\Space))
+                                   (u #x2514 (rep #x2500 3) #x2518 (make-string 25 :initial-element #\Space)))
+                             (blank-lines 30 17)))
+                    (render-chart chart 30 20))))
+
+(test chart-with-a-long-y-axis-title-overlapping-the-legend
+  (let ((chart (make-chart (list (make-dataset :name "Ds1"))
+                           :y-axis (make-axis :title "The title overlap a legend."))))
+    (assert-buffer= (buffer-from-lines
+                     (append (list "The title overlap a legend.   "
+                                   (u (make-string 25 :initial-element #\Space) #x250C (rep #x2500 3) #x2510)
+                                   (u (make-string 25 :initial-element #\Space) #x2502 "Ds1" #x2502)
+                                   (u (make-string 25 :initial-element #\Space) #x2514 (rep #x2500 3) #x2518))
+                             (blank-lines 30 16)))
+                    (render-chart chart 30 20))))
+
+(test chart-with-an-overflowed-y-axis
+  (let ((chart (make-chart (list (make-dataset :name "Ds1"))
+                           :y-axis (make-axis :title "The title overlap a legend."))))
+    (assert-buffer= (buffer-from-lines (blank-lines 10 10)) (render-chart chart 10 10))))
+
+(test legend-area-can-fit-same-chart-area
+  (let ((chart (make-chart (list (make-dataset :name "Data"))
+                           :hidden-legend-constraints (list (constraint-percentage 100)
+                                                            (constraint-percentage 100)))))
+    (dolist (position '(:top-left :top :top-right :left :right :bottom :bottom-left
+                        :bottom-right))
+      (assert-buffer= (lines-buffer (u #x250C (rep #x2500 4) #x2510)
+                                    (u #x2502 "Data" #x2502)
+                                    (u #x2514 (rep #x2500 4) #x2518))
+                      (render-chart (chart-with chart :legend-position position) 6 3)))))
+
+(test legend-of-chart-has-odd-margin-size
+  (flet ((top (&optional (left 0)) (u (make-string left :initial-element #\Space) #x250C (rep #x2500 4) #x2510
+                                      (make-string (- 3 left) :initial-element #\Space)))
+         (middle (&optional (left 0)) (u (make-string left :initial-element #\Space) #x2502 "Data" #x2502
+                                         (make-string (- 3 left) :initial-element #\Space)))
+         (bottom (&optional (left 0)) (u (make-string left :initial-element #\Space) #x2514 (rep #x2500 4) #x2518
+                                         (make-string (- 3 left) :initial-element #\Space)))
+         (blank () "         "))
+    (do-cases ((position expected)
+               (:top-left (list (top) (middle) (bottom) (blank) (blank) (blank)))
+               (:top (list (top 1) (middle 1) (bottom 1) (blank) (blank) (blank)))
+               (:top-right (list (top 3) (middle 3) (bottom 3) (blank) (blank) (blank)))
+               (:left (list (blank) (top) (middle) (bottom) (blank) (blank)))
+               (:right (list (blank) (top 3) (middle 3) (bottom 3) (blank) (blank)))
+               (:bottom-left (list (blank) (blank) (blank) (top) (middle) (bottom)))
+               (:bottom (list (blank) (blank) (blank) (top 1) (middle 1) (bottom 1)))
+               (:bottom-right (list (blank) (blank) (blank) (top 3) (middle 3) (bottom 3)))
+               (nil (list (blank) (blank) (blank) (blank) (blank) (blank))))
+      (let ((chart (make-chart (list (make-dataset :name "Data")) :legend-position position
+                               :hidden-legend-constraints (list (constraint-percentage 100)
+                                                                (constraint-percentage 100)))))
+        (assert-buffer= (buffer-from-lines expected) (render-chart chart 9 6))))))

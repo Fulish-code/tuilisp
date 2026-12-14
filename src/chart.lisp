@@ -430,6 +430,18 @@ of the first label of the X axis that sticks out on the left, at most a third of
       (buffer-set-style buffer (rect x y width 1) original-style)
       (buffer-set-line buffer x y title width))))
 
+(defun render-chart-legend (chart legend-area original-style buffer)
+  "Draw the legend: a border with the names of the named datasets, each with the style of its
+dataset patched over the style of the name."
+  (buffer-set-style buffer legend-area original-style)
+  (render (bordered-block) legend-area buffer)
+  (loop for dataset in (remove nil (chart-datasets chart) :key #'dataset-name)
+        for i from 0
+        do (render (patch-style (dataset-name dataset) (dataset-style dataset))
+                   (rect (1+ (rect-x legend-area)) (+ (rect-y legend-area) 1 i)
+                         (sat- (rect-width legend-area) 2) 1)
+                   buffer)))
+
 (defmethod render ((chart chart) area buffer)
   (buffer-set-style buffer area (chart-style chart))
   (render (chart-block chart) area buffer)
@@ -474,5 +486,7 @@ of the first label of the X axis that sticks out on the left, at most a third of
                               graph-area original-style buffer))
         (when (chart-layout-title-y layout)
           (render-chart-title (axis-title (chart-y-axis chart)) (chart-layout-title-y layout)
-                              graph-area original-style buffer)))))
+                              graph-area original-style buffer))
+        (when (chart-layout-legend-area layout)
+          (render-chart-legend chart (chart-layout-legend-area layout) original-style buffer)))))
   nil)
