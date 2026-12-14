@@ -254,6 +254,12 @@
    #:bar-chart-bar-set #:bar-chart-bar-style #:bar-chart-value-style #:bar-chart-label-style
    #:bar-chart-style #:bar-chart-data #:bar-chart-max #:bar-chart-direction
 
+   ;; dates
+   #:leap-year-p #:days-in-month #:date-valid-p #:date #:date-p #:date-year #:date-month
+   #:date-day #:date-day-number #:date-from-day-number #:date-add-days #:date-weekday
+   #:date-ordinal #:date-sunday-based-week #:date-with-day #:date= #:date< #:month-name
+   #:date-today
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
