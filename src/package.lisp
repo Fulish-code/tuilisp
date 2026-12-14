@@ -287,6 +287,8 @@
    #:dataset #:dataset-p #:make-dataset #:dataset-with #:dataset-name #:dataset-data
    #:dataset-marker #:dataset-graph-type #:dataset-style #:dataset-fill-to-y
    #:dataset-point-count
+   #:chart #:chart-p #:make-chart #:chart-with #:chart-block #:chart-x-axis #:chart-y-axis
+   #:chart-datasets #:chart-style #:chart-hidden-legend-constraints #:chart-legend-position
 
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg

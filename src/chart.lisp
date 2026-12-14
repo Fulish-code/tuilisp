@@ -190,3 +190,289 @@ that is not given stays as it is."
   (with-debug-output (dataset stream)
     (format stream "~S ~S, ~D points" (and (dataset-name dataset) (line-string (dataset-name dataset)))
             (dataset-graph-type dataset) (dataset-point-count dataset))))
+
+;;; The widget
+
+(defstruct (chart (:constructor %make-chart (block x-axis y-axis datasets style
+                                             hidden-legend-constraints legend-position))
+                  (:copier nil)
+                  (:predicate chart-p))
+  "A chart: its datasets (a list), the two axes, a style for the whole area, the legend position
+(or NIL for no legend) and the constraints on the size of the legend. Ratatui's Chart."
+  (block nil :read-only t)
+  (x-axis (make-axis) :type axis :read-only t)
+  (y-axis (make-axis) :type axis :read-only t)
+  (datasets '() :type list :read-only t)
+  (style (style) :type style :read-only t)
+  (hidden-legend-constraints (list (constraint-ratio 1 4) (constraint-ratio 1 4))
+   :type list :read-only t)
+  (legend-position :top-right :type (or null legend-position) :read-only t))
+
+(defun make-chart (datasets &key block style (x-axis (make-axis)) (y-axis (make-axis))
+                              (hidden-legend-constraints (list (constraint-ratio 1 4)
+                                                               (constraint-ratio 1 4)))
+                              (legend-position :top-right))
+  "A chart that plots DATASETS, a list of datasets (see MAKE-DATASET), later ones on top of
+earlier ones. BLOCK is a block that goes around the chart and STYLE a style designator for its
+whole area. X-AXIS and Y-AXIS are axes (see MAKE-AXIS). The legend lists the named datasets at
+LEGEND-POSITION (see LEGEND-POSITION), or is not shown if that is NIL. It is also hidden if it
+would take more than HIDDEN-LEGEND-CONSTRAINTS say, a list of the largest width and height as
+constraint designators (by default a quarter of the plot area each). Ratatui's Chart::new with
+its builder methods."
+  (check-type block (or null block-widget))
+  (check-type x-axis axis)
+  (check-type y-axis axis)
+  (check-type legend-position (or null legend-position))
+  (dolist (dataset datasets) (check-type dataset dataset))
+  (destructuring-bind (width height) hidden-legend-constraints
+    (%make-chart block x-axis y-axis (coerce datasets 'list) (ensure-style style)
+                 (list (ensure-constraint width) (ensure-constraint height)) legend-position)))
+
+(defun chart-with (chart &key (block (chart-block chart)) (datasets (chart-datasets chart))
+                           (style (chart-style chart)) (x-axis (chart-x-axis chart))
+                           (y-axis (chart-y-axis chart))
+                           (hidden-legend-constraints (chart-hidden-legend-constraints chart))
+                           (legend-position (chart-legend-position chart)))
+  "CHART with some of its parts replaced. The keywords are those of MAKE-CHART, and a part that
+is not given stays as it is (give NIL as LEGEND-POSITION to hide the legend)."
+  (make-chart datasets :block block :style style :x-axis x-axis :y-axis y-axis
+                       :hidden-legend-constraints hidden-legend-constraints
+                       :legend-position legend-position))
+
+(defmethod style-of ((chart chart)) (chart-style chart))
+(defmethod restyle ((chart chart) style) (chart-with chart :style style))
+
+(defmethod print-object ((chart chart) stream)
+  (with-debug-output (chart stream)
+    (format stream "~D datasets" (length (chart-datasets chart)))))
+
+;;; Layout
+
+(defstruct (chart-layout (:copier nil))
+  "Where the parts of a chart go in the area it is rendered in. The titles are positions
+(X . Y), the labels, axes and legend are rows or columns, or NIL if they are not shown."
+  title-x title-y label-x label-y axis-x axis-y legend-area graph-area)
+
+(defun chart-max-width-of-labels-left-of-y-axis (chart area has-y-axis)
+  "The width of the column on the left of the Y axis: the widest label of the Y axis or the part
+of the first label of the X axis that sticks out on the left, at most a third of AREA."
+  (let ((max-width (reduce #'max (chart-y-labels chart) :key #'line-width :initial-value 0))
+        (first-x-label (first (axis-labels (chart-x-axis chart)))))
+    (when first-x-label
+      (let ((first-label-width (line-width first-x-label)))
+        (setf max-width
+              (max max-width
+                   (ecase (axis-labels-alignment (chart-x-axis chart))
+                     ;; The last character of the label should be below the Y axis when it
+                     ;; exists, not on its left
+                     (:left (sat- first-label-width (if has-y-axis 1 0)))
+                     (:center (floor first-label-width 2))
+                     (:right 0))))))
+    (min max-width (floor (rect-width area) 3))))
+
+(defun chart-y-labels (chart) (axis-labels (chart-y-axis chart)))
+
+(defun chart-legend-area (chart graph-area title-x title-y)
+  "The area of the legend of CHART in GRAPH-AREA, or NIL if it is hidden or there is no room."
+  (let ((position (chart-legend-position chart))
+        (widths (loop for dataset in (chart-datasets chart)
+                      when (dataset-name dataset)
+                        collect (line-width (dataset-name dataset)))))
+    (when (and position widths)
+      (let* ((inner-width (reduce #'max widths))
+             (legend-width (+ inner-width 2))
+             (legend-height (+ (length widths) 2))
+             (max-width (rect-width
+                         (first (split (layout-horizontal
+                                        (list (first (chart-hidden-legend-constraints chart)))
+                                        :flex :start)
+                                       graph-area))))
+             (max-height (rect-height
+                          (first (split (layout-vertical
+                                         (list (second (chart-hidden-legend-constraints chart)))
+                                         :flex :start)
+                                        graph-area)))))
+        (when (and (> inner-width 0) (<= legend-width max-width) (<= legend-height max-height))
+          (legend-position-layout
+           position graph-area legend-width legend-height
+           (if (and title-x (axis-title (chart-x-axis chart)))
+               (line-width (axis-title (chart-x-axis chart)))
+               0)
+           (if (and title-y (axis-title (chart-y-axis chart)))
+               (line-width (axis-title (chart-y-axis chart)))
+               0)))))))
+
+(defun chart-layout-of (chart area)
+  "The CHART-LAYOUT of CHART in AREA, or NIL if AREA is empty. Ratatui's Chart::layout."
+  (when (or (zerop (rect-height area)) (zerop (rect-width area)))
+    (return-from chart-layout-of nil))
+  (let* ((x (rect-left area))
+         (y (1- (rect-bottom area)))
+         (x-labels (axis-labels (chart-x-axis chart)))
+         (y-labels (chart-y-labels chart))
+         (label-x nil) (label-y nil) (axis-x nil) (axis-y nil))
+    (when (and x-labels (> y (rect-top area)))
+      (setf label-x y)
+      (decf y))
+    (when y-labels
+      (setf label-y x))
+    (incf x (chart-max-width-of-labels-left-of-y-axis chart area (and y-labels t)))
+    (when (and x-labels (> y (rect-top area)))
+      (setf axis-x y)
+      (decf y))
+    (when (and y-labels (< (1+ x) (rect-right area)))
+      (setf axis-y x)
+      (incf x))
+    (let* ((graph-width (sat- (rect-right area) x))
+           (graph-height (sat+ (sat- y (rect-top area)) 1))
+           (graph-area (rect x (rect-top area) graph-width graph-height))
+           (x-title (axis-title (chart-x-axis chart)))
+           (y-title (axis-title (chart-y-axis chart)))
+           (title-x nil)
+           (title-y nil))
+      (when x-title
+        (let ((w (line-width x-title)))
+          (when (and (< w (rect-width graph-area)) (> (rect-height graph-area) 2))
+            (setf title-x (cons (+ x (rect-width graph-area) (- w)) y)))))
+      (when y-title
+        (let ((w (line-width y-title)))
+          (when (and (< (1+ w) (rect-width graph-area)) (> (rect-height graph-area) 2))
+            (setf title-y (cons x (rect-top area))))))
+      (make-chart-layout :title-x title-x :title-y title-y :label-x label-x :label-y label-y
+                         :axis-x axis-x :axis-y axis-y
+                         :legend-area (chart-legend-area chart graph-area title-x title-y)
+                         :graph-area graph-area))))
+
+;;; Rendering
+
+(defun render-chart-label (buffer label label-area alignment)
+  (render (with-alignment label alignment) label-area buffer))
+
+(defun chart-first-x-label-area (chart y label-width max-width-after-y-axis chart-area graph-area)
+  (multiple-value-bind (min-x max-x)
+      (ecase (axis-labels-alignment (chart-x-axis chart))
+        (:left (values (rect-left chart-area) (rect-left graph-area)))
+        (:center (values (rect-left chart-area)
+                         (+ (rect-left graph-area) (min max-width-after-y-axis label-width))))
+        (:right (values (sat- (rect-left graph-area) 1)
+                        (+ (rect-left graph-area) max-width-after-y-axis))))
+    (rect min-x y (max 0 (- max-x min-x)) 1)))
+
+(defun render-chart-x-labels (chart buffer layout chart-area graph-area)
+  (let ((y (chart-layout-label-x layout))
+        (labels (axis-labels (chart-x-axis chart))))
+    (when (and y (>= (length labels) 2))
+      (let* ((count (length labels))
+             (width-between-ticks (floor (rect-width graph-area) count))
+             (label-area (chart-first-x-label-area chart y (line-width (first labels))
+                                                   width-between-ticks chart-area graph-area))
+             (label-alignment (ecase (axis-labels-alignment (chart-x-axis chart))
+                                (:left :right) (:center :center) (:right :left))))
+        (render-chart-label buffer (first labels) label-area label-alignment)
+        (loop for label in (rest (butlast labels))
+              for i from 1
+              do ;; one space is left before each intermediate label
+                 (render-chart-label buffer label
+                                     (rect (+ (rect-left graph-area) (* i width-between-ticks) 1)
+                                           y (sat- width-between-ticks 1) 1)
+                                     :center))
+        ;; the last label is aligned right to be at the edge of the graph area
+        (render-chart-label buffer (car (last labels))
+                            (rect (- (rect-right graph-area) width-between-ticks) y
+                                  width-between-ticks 1)
+                            :right)))))
+
+(defun render-chart-y-labels (chart buffer layout chart-area graph-area)
+  (let ((x (chart-layout-label-y layout))
+        (labels (chart-y-labels chart)))
+    (when (and x (>= (length labels) 2))
+      (let ((count (length labels)))
+        (loop for label in labels
+              for i from 0
+              do (let ((dy (floor (* i (1- (rect-height graph-area))) (1- count))))
+                   (when (< dy (rect-bottom graph-area))
+                     (render-chart-label
+                      buffer label
+                      (rect x (- (sat- (rect-bottom graph-area) 1) dy)
+                            (sat- (- (rect-left graph-area) (rect-left chart-area)) 1) 1)
+                      (axis-labels-alignment (chart-y-axis chart))))))))))
+
+(defun paint-chart-datasets (chart context)
+  "Draw the datasets of CHART on the canvas context CONTEXT."
+  (dolist (dataset (chart-datasets chart))
+    (canvas-context-set-marker context (dataset-marker dataset))
+    (let* ((color (or (style-fg (dataset-style dataset)) :reset))
+           (data (dataset-data dataset))
+           (count (length data)))
+      (canvas-context-draw context (%make-points data color))
+      (ecase (dataset-graph-type dataset)
+        (:scatter)
+        (:line
+         (loop for i from 0 to (- count 4) by 2
+               do (canvas-context-draw
+                   context (%make-canvas-line (aref data i) (aref data (+ i 1))
+                                              (aref data (+ i 2)) (aref data (+ i 3)) color))))
+        (:bar
+         (loop for i from 0 below count by 2
+               do (canvas-context-draw
+                   context (%make-canvas-line (aref data i) 0d0 (aref data i) (aref data (1+ i))
+                                              color))))
+        (:area
+         (loop for i from 0 to (- count 4) by 2
+               do (canvas-context-draw
+                   context (%make-filled-line (aref data i) (aref data (+ i 1))
+                                              (aref data (+ i 2)) (aref data (+ i 3))
+                                              (dataset-fill-to-y dataset) color))))))))
+
+(defun render-chart-title (title position graph-area original-style buffer)
+  (destructuring-bind (x . y) position
+    (let ((width (min (sat- (rect-right graph-area) x) (line-width title))))
+      (buffer-set-style buffer (rect x y width 1) original-style)
+      (buffer-set-line buffer x y title width))))
+
+(defmethod render ((chart chart) area buffer)
+  (buffer-set-style buffer area (chart-style chart))
+  (render (chart-block chart) area buffer)
+  (let* ((chart-area (block-inner (chart-block chart) area))
+         (layout (chart-layout-of chart chart-area)))
+    (when layout
+      (let* ((graph-area (chart-layout-graph-area layout))
+             ;; The style of the whole widget. It resets the style of the cells of the parts that
+             ;; are put on top of the graph area (the legend and the titles of the axes).
+             (original-style (let ((cell (buffer-cell buffer (rect-left area) (rect-top area))))
+                               (if cell (cell-style cell) (style)))))
+        (render-chart-x-labels chart buffer layout chart-area graph-area)
+        (render-chart-y-labels chart buffer layout chart-area graph-area)
+        (let ((y (chart-layout-axis-x layout)))
+          (when y
+            (loop for x from (rect-left graph-area) below (rect-right graph-area)
+                  do (let ((cell (buffer-cell buffer x y)))
+                       (when cell
+                         (cell-set-style (cell-set-symbol cell (line-set-horizontal +line-normal+))
+                                         (axis-style (chart-x-axis chart))))))))
+        (let ((x (chart-layout-axis-y layout)))
+          (when x
+            (loop for y from (rect-top graph-area) below (rect-bottom graph-area)
+                  do (let ((cell (buffer-cell buffer x y)))
+                       (when cell
+                         (cell-set-style (cell-set-symbol cell (line-set-vertical +line-normal+))
+                                         (axis-style (chart-y-axis chart))))))))
+        (let ((x (chart-layout-axis-y layout))
+              (y (chart-layout-axis-x layout)))
+          (when (and x y)
+            (let ((cell (buffer-cell buffer x y)))
+              (when cell
+                (cell-set-style (cell-set-symbol cell (line-set-bottom-left +line-normal+))
+                                (axis-style (chart-x-axis chart)))))))
+        (render (make-canvas :background-color (or (style-bg (chart-style chart)) :reset)
+                             :x-bounds (axis-bounds (chart-x-axis chart))
+                             :y-bounds (axis-bounds (chart-y-axis chart))
+                             :paint (lambda (context) (paint-chart-datasets chart context)))
+                graph-area buffer)
+        (when (chart-layout-title-x layout)
+          (render-chart-title (axis-title (chart-x-axis chart)) (chart-layout-title-x layout)
+                              graph-area original-style buffer))
+        (when (chart-layout-title-y layout)
+          (render-chart-title (axis-title (chart-y-axis chart)) (chart-layout-title-y layout)
+                              graph-area original-style buffer)))))
+  nil)
