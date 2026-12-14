@@ -276,6 +276,8 @@
    #:rectangle #:rectangle-p #:make-rectangle #:rectangle-x #:rectangle-y #:rectangle-width
    #:rectangle-height #:rectangle-color
    #:circle #:circle-p #:make-circle #:circle-x #:circle-y #:circle-radius #:circle-color
+   #:map-resolution #:map-resolution-string #:parse-map-resolution
+   #:world-map #:world-map-p #:make-world-map #:world-map-resolution #:world-map-color
 
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg

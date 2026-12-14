@@ -635,3 +635,65 @@ BOUNDS (the X and Y bounds are the same)."
                                   (u "      " #x2809 #x2809 #x2809 " ")
                                   "          ")
                     buffer)))
+
+;;; The world map (canvas/map.rs)
+
+(test map-resolution-strings
+  (is (string= "Low" (map-resolution-string :low)))
+  (is (string= "High" (map-resolution-string :high)))
+  (is (eq :low (parse-map-resolution "Low")))
+  (is (eq :high (parse-map-resolution "High")))
+  (is (null (parse-map-resolution ""))))
+
+(test world-map-defaults
+  (let ((map (make-world-map)))
+    (is (eq :low (world-map-resolution map)))
+    (is (eq :reset (world-map-color map)))))
+
+(test world-map-data-sizes
+  (is (= 2332 (length (tuilisp::map-resolution-data :low))))
+  (is (= 10250 (length (tuilisp::map-resolution-data :high))))
+  (is (= -163.7128d0 (aref (tuilisp::map-resolution-data :high) 0)))
+  (is (= -78.5956d0 (aref (tuilisp::map-resolution-data :high) 1)))
+  (is (= 180d0 (aref (tuilisp::map-resolution-data :high) 10248)))
+  (is (= -84.71338d0 (aref (tuilisp::map-resolution-data :high) 10249)))
+  (is (= 66.82d0 (aref (tuilisp::map-resolution-data :low) 2331))))
+
+(defun map-data-directory ()
+  (let ((package (find-package "ASDF")))
+    (when package
+      (ignore-errors
+       (funcall (intern "SYSTEM-RELATIVE-PATHNAME" package) "tuilisp/tests" "tests/data/map/")))))
+
+(defun read-map-lines (name)
+  "The lines of the UTF-8 file NAME with the expected buffer of a map test, or NIL if there is none."
+  (let* ((directory (map-data-directory))
+         (path (and directory (merge-pathnames name directory))))
+    (when (and path (probe-file path))
+      (with-open-file (in path :external-format :utf-8)
+        (loop for line = (read-line in nil)
+              while line
+              collect (string-right-trim '(#\Return) line))))))
+
+(defun render-map (marker resolution)
+  (let ((buffer (buffer (rect 0 0 80 40))))
+    (render (make-canvas :marker marker :x-bounds '(-180 180) :y-bounds '(-90 90)
+                         :paint (lambda (context)
+                                  (canvas-context-draw
+                                   context (make-world-map :resolution resolution))))
+            (buffer-area buffer) buffer)
+    buffer))
+
+(test map-draws-low-resolution
+  (let ((lines (read-map-lines "draw-low.txt")))
+    (when lines
+      (assert-buffer= (buffer-from-lines lines) (render-map :dot :low)))))
+
+(test map-draws-high-resolution
+  (let ((lines (read-map-lines "draw-high.txt")))
+    (when lines
+      (assert-buffer= (buffer-from-lines lines) (render-map :braille :high)))))
+
+(test map-expected-buffers-are-found
+  (is (= 40 (length (read-map-lines "draw-low.txt"))))
+  (is (= 40 (length (read-map-lines "draw-high.txt")))))

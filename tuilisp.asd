@@ -52,6 +52,7 @@
                (:file "canvas")
                (:file "canvas-shapes")
                (:file "world-data")
+               (:file "canvas-map")
                (:file "diff")
                (:file "backend")
                (:file "test-backend")
