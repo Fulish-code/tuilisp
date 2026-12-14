@@ -290,6 +290,14 @@
    #:chart #:chart-p #:make-chart #:chart-with #:chart-block #:chart-x-axis #:chart-y-axis
    #:chart-datasets #:chart-style #:chart-hidden-legend-constraints #:chart-legend-position
 
+   ;; calendar
+   #:calendar-event-store #:calendar-event-store-p #:make-calendar-event-store
+   #:calendar-event-store-add #:calendar-event-store-style #:calendar-event-store-today
+   #:date-style
+   #:monthly #:monthly-p #:make-monthly #:monthly-with #:monthly-display-date #:monthly-events
+   #:monthly-show-surrounding #:monthly-show-weekdays-header #:monthly-show-month-header
+   #:monthly-default-style #:monthly-block #:monthly-width #:monthly-height
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol
