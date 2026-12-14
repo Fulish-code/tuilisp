@@ -150,3 +150,176 @@
     (tuilisp::grid-paint dot 0 0 :red)
     (is (eq :red (svref (tuilisp::canvas-layer-bgs (tuilisp::grid-save block)) 0)))
     (is (null (svref (tuilisp::canvas-layer-bgs (tuilisp::grid-save dot)) 0)))))
+
+;;; Painter and context
+
+(test painter-get-point
+  ;; the examples of the documentation of Painter::get_point
+  (let* ((context (make-canvas-context 2 2 '(1 2) '(0 2) :braille))
+         (painter (make-painter context)))
+    (is (equal '(0 7) (multiple-value-list (painter-get-point painter 1 0))))
+    (is (equal '(2 4) (multiple-value-list (painter-get-point painter 1.5d0 1))))
+    (is (null (painter-get-point painter 0 0)))
+    (is (equal '(3 0) (multiple-value-list (painter-get-point painter 2 2))))
+    (is (equal '(0 0) (multiple-value-list (painter-get-point painter 1 2))))))
+
+(test painter-get-point-outside-and-degenerate-bounds
+  (let ((painter (make-painter (make-canvas-context 5 5 '(0 10) '(0 10) :dot))))
+    (is (null (painter-get-point painter -0.1d0 5)))
+    (is (null (painter-get-point painter 5 10.1d0)))
+    (is (equal '(2 2) (multiple-value-list (painter-get-point painter 5 5))))
+    (is (equal '(0 4) (multiple-value-list (painter-get-point painter 0 0)))))
+  (is (null (painter-get-point (make-painter (make-canvas-context 5 5 '(0 0) '(0 10) :dot)) 0 5)))
+  (is (null (painter-get-point (make-painter (make-canvas-context 5 5 '(0 10) '(3 1) :dot)) 5 2))))
+
+(test painter-rounds-half-way-up
+  (let ((painter (make-painter (make-canvas-context 3 1 '(0 4) '(0 1) :dot))))
+    ;; the resolution is 3 dots, so 2 steps of 2 units: x = 1 is half way
+    (is (equal '(1 0) (multiple-value-list (painter-get-point painter 1 0))))
+    (is (equal '(0 0) (multiple-value-list (painter-get-point painter 0.99d0 0))))))
+
+(test painter-bounds-are-doubles
+  (let ((painter (make-painter (make-canvas-context 1 1 '(0 2) '(-1 1) :braille))))
+    (multiple-value-bind (x y) (painter-bounds painter)
+      (is (equal '(0d0 2d0) x))
+      (is (equal '(-1d0 1d0) y)))))
+
+(defun render-canvas (canvas width height &optional (fill "x"))
+  "The buffer that results from rendering CANVAS in a WIDTH by HEIGHT buffer filled with FILL."
+  (let* ((area (rect 0 0 width height))
+         (buffer (buffer-filled area (cell fill))))
+    (render canvas area buffer)
+    buffer))
+
+(test context-layers-are-saved-in-order
+  (let ((context (make-canvas-context 2 1 '(0 1) '(0 1) :dot)))
+    (canvas-context-draw context (lambda (painter) (painter-paint painter 0 0 :red)))
+    (canvas-context-layer context)
+    (canvas-context-draw context (lambda (painter) (painter-paint painter 1 0 :blue)))
+    (is (= 1 (length (tuilisp::canvas-context-layers context))))
+    (canvas-context-set-marker context :block)
+    (is (= 2 (length (tuilisp::canvas-context-layers context))))
+    ;; nothing was drawn since the marker changed
+    (canvas-context-set-marker context :bar)
+    (is (= 2 (length (tuilisp::canvas-context-layers context))))))
+
+(test canvas-draws-in-layers
+  (let ((canvas (make-canvas :marker :block :x-bounds '(0 1) :y-bounds '(0 1)
+                             :paint (lambda (context)
+                                      (canvas-context-draw context
+                                                           (lambda (painter)
+                                                             (painter-paint painter 0 0 :red)
+                                                             (painter-paint painter 1 0 :red)))
+                                      (canvas-context-layer context)
+                                      (canvas-context-draw context
+                                                           (lambda (painter)
+                                                             (painter-paint painter 1 0 :blue)))))))
+    (let ((buffer (render-canvas canvas 3 1)))
+      (assert-buffer= (let ((expected (lines-buffer (u #x2588 #x2588 "x"))))
+                        (buffer-set-style expected (rect 0 0 1 1) (style :fg :red :bg :red))
+                        (buffer-set-style expected (rect 1 0 1 1) (style :fg :blue :bg :blue))
+                        expected)
+                      buffer))))
+
+(test canvas-layers-let-lower-layers-show-through
+  ;; a block gives the background and a braille pattern on top of it the symbol and foreground
+  (let* ((canvas (make-canvas
+                  :x-bounds '(0 1) :y-bounds '(0 1)
+                  :paint (lambda (context)
+                           (canvas-context-set-marker context :block)
+                           (canvas-context-draw context
+                                                (lambda (painter) (painter-paint painter 0 0 :blue)))
+                           (canvas-context-set-marker context :braille)
+                           (canvas-context-draw context
+                                                (lambda (painter) (painter-paint painter 0 0 :red))))))
+         (buffer (render-canvas canvas 1 1))
+         (cell (buffer-ref buffer 0 0)))
+    (is (string= (u #x2801) (cell-symbol cell)))
+    (is (eq :red (cell-fg cell)))
+    (is (eq :blue (cell-bg cell)))))
+
+(test canvas-prints-labels-on-top
+  (let ((canvas (make-canvas :x-bounds '(0 10) :y-bounds '(0 4) :marker :dot
+                             :paint (lambda (context)
+                                      (canvas-context-print context 0 4 "top")
+                                      (canvas-context-print context 10 0 "end")
+                                      (canvas-context-print context 5 2 (span "mid" (style :fg :red)))
+                                      (canvas-context-print context 11 2 "outside")
+                                      (canvas-context-draw context
+                                                           (lambda (painter)
+                                                             (painter-paint painter 8 3 :red)))))))
+    (let ((buffer (render-canvas canvas 11 5 " ")))
+      ;; the label at (10, 0) has no room at the right edge: only its first letter shows
+      (assert-buffer= (let ((expected (lines-buffer "top        " "           " "     mid   "
+                                                    (u "        " #x2022 "  ") "          e")))
+                        (buffer-set-style expected (rect 5 2 3 1) (style :fg :red))
+                        (buffer-set-style expected (rect 8 3 1 1) (style :fg :red))
+                        expected)
+                      buffer))))
+
+(test canvas-draws-a-block-and-the-background
+  (let* ((canvas (make-canvas :block (bordered-block) :background-color :blue
+                              :x-bounds '(0 1) :y-bounds '(0 1) :marker :dot
+                              :paint (lambda (context)
+                                       (canvas-context-draw context
+                                                            (lambda (painter)
+                                                              (painter-paint painter 0 0 :red))))))
+         (buffer (render-canvas canvas 4 3)))
+    (is (string= (u #x250C) (cell-symbol (buffer-ref buffer 0 0))))
+    (is (eq :reset (cell-bg (buffer-ref buffer 0 0))))
+    (is (string= (u #x2022) (cell-symbol (buffer-ref buffer 1 1))))
+    (is (eq :red (cell-fg (buffer-ref buffer 1 1))))
+    (is (eq :blue (cell-bg (buffer-ref buffer 1 1))))
+    (is (string= "x" (cell-symbol (buffer-ref buffer 2 1))))
+    (is (eq :blue (cell-bg (buffer-ref buffer 2 1))))))
+
+(test canvas-without-a-paint-function-only-sets-the-background
+  (let ((buffer (render-canvas (make-canvas :background-color :green) 2 1)))
+    (is (string= "x" (cell-symbol (buffer-ref buffer 0 0))))
+    (is (eq :green (cell-bg (buffer-ref buffer 0 0))))))
+
+(test canvas-can-be-changed-with-canvas-with
+  (let ((canvas (canvas-with (make-canvas :marker :dot :x-bounds '(0 1)) :y-bounds '(2 3)
+                                                                          :background-color :red)))
+    (is (eq :dot (canvas-marker canvas)))
+    (is (equal '(0d0 1d0) (canvas-x-bounds canvas)))
+    (is (equal '(2d0 3d0) (canvas-y-bounds canvas)))
+    (is (eq :red (canvas-background-color canvas)))
+    (is (null (canvas-paint canvas)))
+    (is (null (canvas-block canvas)))))
+
+(test canvas-defaults
+  (let ((canvas (make-canvas)))
+    (is (eq :braille (canvas-marker canvas)))
+    (is (eq :reset (canvas-background-color canvas)))
+    (is (equal '(0d0 0d0) (canvas-x-bounds canvas)))))
+
+(test canvas-render-in-minimal-buffer
+  ;; This should not fail, even if the buffer is too small to render the canvas.
+  (let ((buffer (buffer (rect 0 0 1 1))))
+    (render (make-canvas :x-bounds '(0 10) :y-bounds '(0 10) :paint (lambda (context)
+                                                                     (declare (ignore context))))
+            (buffer-area buffer) buffer)
+    (assert-buffer= (lines-buffer " ") buffer)))
+
+(test canvas-render-in-zero-size-buffer
+  ;; This should not fail, even if the buffer has zero size.
+  (let ((buffer (buffer (rect-zero))))
+    (render (make-canvas :x-bounds '(0 10) :y-bounds '(0 10) :paint (lambda (context)
+                                                                     (declare (ignore context))))
+            (buffer-area buffer) buffer)))
+
+(test canvas-ignores-cells-outside-the-buffer
+  (let ((buffer (buffer (rect 0 0 2 1))))
+    (render (make-canvas :x-bounds '(0 1) :y-bounds '(0 1) :marker :dot
+                         :paint (lambda (context)
+                                  (canvas-context-print context 0 1 "l")
+                                  (canvas-context-draw context
+                                                       (lambda (painter)
+                                                         (painter-paint painter 3 0 :red)
+                                                         (painter-paint painter 1 0 :red)))))
+            (rect 0 0 5 3) buffer)
+    (assert-buffer= (let ((expected (lines-buffer (u "l" #x2022))))
+                      (buffer-set-style expected (rect 1 0 1 1) (style :fg :red))
+                      expected)
+                    buffer)))

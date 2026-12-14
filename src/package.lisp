@@ -260,6 +260,15 @@
    #:date-ordinal #:date-sunday-based-week #:date-with-day #:date= #:date< #:month-name
    #:date-today
 
+   ;; canvas
+   #:draw-shape #:canvas-context #:canvas-context-p #:make-canvas-context #:canvas-context-width
+   #:canvas-context-height #:canvas-context-x-bounds #:canvas-context-y-bounds
+   #:canvas-context-set-marker #:canvas-context-draw #:canvas-context-layer
+   #:canvas-context-print
+   #:painter #:painter-p #:make-painter #:painter-get-point #:painter-paint #:painter-bounds
+   #:canvas #:canvas-p #:make-canvas #:canvas-with #:canvas-block #:canvas-x-bounds
+   #:canvas-y-bounds #:canvas-paint #:canvas-background-color #:canvas-marker
+
    ;; cells
    #:string-cell-width #:diff-option #:cell #:cell-p #:copy-cell #:cell-symbol #:cell-fg #:cell-bg
    #:cell-underline-color #:cell-modifier #:cell-diff-option #:cell-skip #:cell-set-symbol

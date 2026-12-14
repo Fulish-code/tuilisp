@@ -49,6 +49,7 @@
                (:file "bar-chart")
                (:file "date")
                (:file "canvas-grid")
+               (:file "canvas")
                (:file "diff")
                (:file "backend")
                (:file "test-backend")
