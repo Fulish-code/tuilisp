@@ -231,6 +231,15 @@ locally; CI covers CCL and ECL.
 
 **Done when:** the tests are ported; a live graphics demo (animated sine wave, world map).
 
+**Status:** done. `canvas` (markers `:dot`, `:block`, `:bar`, `:braille`, `:half-block`, `:quadrant`,
+`:sextant`, `:octant` and `(:custom char)`, layers, labels), the shapes `points`, `canvas-line`,
+`filled-line`, `rectangle`, `circle` and `world-map` (data generated from Ratatui's by
+`scripts/gen-world-data.py`), `chart` (axes, four graph types, legend positions and constraints) and
+the `monthly` calendar are ported with their tests. Dates come from a small civil-calendar module
+(`src/date.lisp`), so there is no dependency. `examples/graphics.lisp` is the animated demo (it was
+compiled and rendered into a buffer; it was not run on an interactive terminal), and
+`scripts/perf-graphics.lisp` prints render timings. Only SBCL was run locally; CI covers CCL and ECL.
+
 ## Phase 10 — Idiomatic API and REPL development (v0.10.0)
 
 What Lisp brings that Rust does not:
