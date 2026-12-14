@@ -155,3 +155,88 @@ Ratatui's CharGrid."
 
 (defmethod grid-reset ((grid char-grid))
   (fill (char-grid-colors grid) nil))
+
+;;; Half block grids
+
+(defstruct (half-block-grid (:include grid)
+                            (:constructor %make-half-block-grid (columns rows pixels))
+                            (:copier nil))
+  "A grid with two dots on top of each other in every cell, drawn with the upper half block,
+the lower half block, a full block or a space, so that each dot has a color of its own. PIXELS
+is a vector of ROWS * 2 rows, each a vector of COLUMNS colors or NIL. Ratatui's HalfBlockGrid."
+  (pixels #() :type simple-vector :read-only t))
+
+(defun make-half-block-grid (columns rows)
+  "A half block grid of COLUMNS by ROWS cells."
+  (%make-half-block-grid columns rows
+                         (let ((pixels (make-array (* rows 2))))
+                           (dotimes (i (length pixels) pixels)
+                             (setf (svref pixels i) (make-array columns :initial-element nil))))))
+
+(defmethod grid-resolution ((grid half-block-grid))
+  (values (float (grid-columns grid) 1d0) (float (* (grid-rows grid) 2) 1d0)))
+
+(defmethod grid-paint ((grid half-block-grid) x y color)
+  ;; Ratatui indexes the rows and fails outside of the grid; here the dot is ignored
+  (when (and (< y (length (half-block-grid-pixels grid))) (< x (grid-columns grid)))
+    (setf (svref (svref (half-block-grid-pixels grid) y) x) color)))
+
+(defmethod grid-save ((grid half-block-grid))
+  ;; Each cell is made of a pair of dots, the upper one first, and has one of four states:
+  ;;
+  ;; 1. upper: none, lower: none   => nothing is drawn
+  ;; 2. upper: none, lower: color  => a lower half block, with the color as foreground
+  ;; 3. upper: color, lower: none  => an upper half block, with the color as foreground
+  ;; 4. upper: color, lower: color => an upper half block with the upper color as foreground and
+  ;;    the lower one as background; when both are the same, a full block. This is not needed to
+  ;;    draw the cell, but lets the tests treat it as a single character.
+  (let* ((columns (grid-columns grid))
+         (count (grid-cell-count grid))
+         (pixels (half-block-grid-pixels grid))
+         (symbols (make-array count :initial-element nil))
+         (fgs (make-array count :initial-element nil))
+         (bgs (make-array count :initial-element nil)))
+    (dotimes (row (grid-rows grid))
+      (let ((upper-row (svref pixels (* 2 row)))
+            (lower-row (svref pixels (1+ (* 2 row)))))
+        (dotimes (column columns)
+          (let ((upper (svref upper-row column))
+                (lower (svref lower-row column))
+                (index (+ (* row columns) column)))
+            (cond ((and (null upper) (null lower)))
+                  ((null upper)
+                   (setf (svref symbols index) (string +half-block-lower+)
+                         (svref fgs index) lower))
+                  ((null lower)
+                   (setf (svref symbols index) (string +half-block-upper+)
+                         (svref fgs index) upper))
+                  ((equalp upper lower)
+                   (setf (svref symbols index) (string +half-block-full+)
+                         (svref fgs index) upper
+                         (svref bgs index) lower))
+                  (t
+                   (setf (svref symbols index) (string +half-block-upper+)
+                         (svref fgs index) upper
+                         (svref bgs index) lower)))))))
+    (make-canvas-layer symbols fgs bgs)))
+
+(defmethod grid-reset ((grid half-block-grid))
+  (map nil (lambda (row) (fill row nil)) (half-block-grid-pixels grid)))
+
+;;; Markers
+
+(defun marker-grid (marker columns rows)
+  "A new grid of COLUMNS by ROWS cells that draws dots as MARKER says (see the MARKER type).
+Ratatui's Context::marker_to_grid."
+  (check-type marker marker)
+  (if (consp marker)
+      (make-char-grid columns rows (string (second marker)))
+      (ecase marker
+        (:dot (make-char-grid columns rows +dot+))
+        (:block (make-char-grid columns rows +block-full+ t))
+        (:bar (make-char-grid columns rows +bar-half+))
+        (:braille (make-pattern-grid columns rows 2 4 *braille-strings*))
+        (:half-block (make-half-block-grid columns rows))
+        (:quadrant (make-pattern-grid columns rows 2 2 *quadrant-strings*))
+        (:sextant (make-pattern-grid columns rows 2 3 *sextant-strings*))
+        (:octant (make-pattern-grid columns rows 2 4 *octant-strings*)))))

@@ -94,3 +94,59 @@
       (tuilisp::grid-reset grid)
       (is (equal '("x" nil) (coerce (tuilisp::canvas-layer-symbols layer) 'list)))
       (is (equal '(:red nil) (coerce (tuilisp::canvas-layer-fgs layer) 'list))))))
+
+(test half-block-grid-pairs-dots-in-a-cell
+  (let ((grid (tuilisp::make-half-block-grid 2 2)))
+    (multiple-value-bind (width height) (tuilisp::grid-resolution grid)
+      (is (= 2d0 width))
+      (is (= 4d0 height)))
+    (tuilisp::grid-paint grid 0 0 :red)                  ; upper only
+    (tuilisp::grid-paint grid 1 1 :green)                ; lower only
+    (tuilisp::grid-paint grid 0 2 :blue)                 ; upper and lower, different
+    (tuilisp::grid-paint grid 0 3 :cyan)
+    (tuilisp::grid-paint grid 1 2 :magenta)              ; upper and lower, the same
+    (tuilisp::grid-paint grid 1 3 :magenta)
+    (let ((layer (tuilisp::grid-save grid)))
+      (is (equal (list (u #x2580) (u #x2584) (u #x2580) (u #x2588))
+                 (coerce (tuilisp::canvas-layer-symbols layer) 'list)))
+      (is (equal '(:red :green :blue :magenta) (coerce (tuilisp::canvas-layer-fgs layer) 'list)))
+      (is (equal '(nil nil :cyan :magenta) (coerce (tuilisp::canvas-layer-bgs layer) 'list))))))
+
+(test half-block-grid-ignores-dots-outside-of-it
+  (let ((grid (tuilisp::make-half-block-grid 2 1)))
+    (tuilisp::grid-paint grid 2 0 :red)
+    (tuilisp::grid-paint grid 0 2 :red)
+    (tuilisp::grid-paint grid (1- (expt 2 64)) (1- (expt 2 64)) :red)
+    (is (every #'null (tuilisp::canvas-layer-symbols (tuilisp::grid-save grid))))
+    (tuilisp::grid-paint grid 1 1 :red)
+    (tuilisp::grid-reset grid)
+    (is (every #'null (tuilisp::canvas-layer-symbols (tuilisp::grid-save grid))))))
+
+(test every-marker-has-a-grid
+  (do-cases ((marker width height symbol)
+             (:dot 3 2 :char) (:block 3 2 :char) (:bar 3 2 :char) (:braille 6 8 :pattern)
+             (:half-block 3 4 :half-block) (:quadrant 6 4 :pattern) (:sextant 6 6 :pattern)
+             (:octant 6 8 :pattern) ('(:custom #\x) 3 2 :char))
+    (let ((grid (tuilisp::marker-grid marker 3 2)))
+      (is (typep grid (ecase symbol
+                        (:char 'tuilisp::char-grid)
+                        (:pattern 'tuilisp::pattern-grid)
+                        (:half-block 'tuilisp::half-block-grid))))
+      (multiple-value-bind (w h) (tuilisp::grid-resolution grid)
+        (is (= width w))
+        (is (= height h)))))
+  (signals type-error (tuilisp::marker-grid :hexagon 3 2)))
+
+(test marker-grids-draw-the-markers
+  (do-cases ((marker symbol)
+             (:dot (u #x2022)) (:block (u #x2588)) (:bar (u #x2584)) ('(:custom #\+) "+"))
+    (let ((grid (tuilisp::marker-grid marker 1 1)))
+      (tuilisp::grid-paint grid 0 0 :red)
+      (is (string= symbol (svref (tuilisp::canvas-layer-symbols (tuilisp::grid-save grid)) 0)))))
+  ;; only blocks also paint the background
+  (let ((block (tuilisp::marker-grid :block 1 1))
+        (dot (tuilisp::marker-grid :dot 1 1)))
+    (tuilisp::grid-paint block 0 0 :red)
+    (tuilisp::grid-paint dot 0 0 :red)
+    (is (eq :red (svref (tuilisp::canvas-layer-bgs (tuilisp::grid-save block)) 0)))
+    (is (null (svref (tuilisp::canvas-layer-bgs (tuilisp::grid-save dot)) 0)))))
