@@ -362,6 +362,6 @@
    #:render-error-panel #:condition-message
 
    ;; declarative macros
-   #:with-layout #:ensure-area
+   #:with-layout #:ensure-area #:compose-style #:with-styles #:define-style #:styled
    ;; restart names
    #:use-minimum-size #:wait-for-resize #:skip-widget #:render-placeholder #:retry))
