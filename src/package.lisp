@@ -363,6 +363,8 @@
 
    ;; declarative macros
    #:with-layout #:ensure-area #:compose-style #:with-styles #:define-style #:styled
-   #:widget #:define-widget #:declared-slot-names
+   #:widget #:described-object #:define-widget #:declared-slot-names
+   #:model #:define-app #:app-init #:app-update #:app-view #:app-minimum-size
+   #:app-subscriptions #:key-case #:key-event-matches-p
    ;; restart names
    #:use-minimum-size #:wait-for-resize #:skip-widget #:render-placeholder #:retry))

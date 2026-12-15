@@ -65,7 +65,8 @@
                (:file "input-parser")
                (:file "layout-dsl")
                (:file "style-macros")
-               (:file "define-widget"))
+               (:file "define-widget")
+               (:file "app"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
 (defsystem "tuilisp/tests"
@@ -122,7 +123,8 @@
                (:file "input-parser")
                (:file "layout-dsl")
                (:file "style-macros")
-               (:file "define-widget"))
+               (:file "define-widget")
+               (:file "app"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)
                (error "TUILISP tests failed."))))

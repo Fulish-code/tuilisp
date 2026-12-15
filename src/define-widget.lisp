@@ -16,7 +16,12 @@
 
 (in-package #:tuilisp)
 
-(defclass widget ()
+(defclass described-object ()
+  ()
+  (:documentation "The base of the classes made by DEFINE-WIDGET and DEFINE-APP: they print their
+declared slots."))
+
+(defclass widget (described-object)
   ()
   (:documentation "The base class of the widgets made by DEFINE-WIDGET."))
 
@@ -28,7 +33,7 @@ class of OBJECT, including those of the classes it includes, for printing and in
     (declare (ignore object))
     '()))
 
-(defmethod print-object ((widget widget) stream)
+(defmethod print-object ((widget described-object) stream)
   (print-unreadable-object (widget stream :type t :identity t)
     (let ((*print-length* 5) (*print-level* 2) (*print-pretty* nil))
       (loop for name in (declared-slot-names widget)
