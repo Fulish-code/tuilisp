@@ -111,11 +111,11 @@
       (eval '(define-app test-counter
               ((count 0 :type integer)
                (log '())
-               (step 10 :doc "Added later."))
+               (increment 10 :doc "Added later."))
               (:init (state) (push :init log))
               (:update (state message)
                 (key-case message
-                  (#\+ (incf count step))
+                  (#\+ (incf count increment))
                   (#\q :quit)))
               (:view (state frame)
                 (render-widget frame (format nil "N=~D" count) (frame-area frame)))
@@ -124,7 +124,7 @@
     (unwind-protect
          (progn
            (is (= 3 (test-counter-count state)))
-           (is (= 10 (slot-value state (quote step))))
+           (is (= 10 (slot-value state (quote increment))))
            (app-update state (key #\+))
            (is (= 13 (test-counter-count state))))
       (handler-bind ((warning #'muffle-warning))
