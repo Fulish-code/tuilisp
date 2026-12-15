@@ -84,7 +84,7 @@ definition had and the new one lacks stays defined."
                        '(model)))
          (documentation (second (assoc :documentation options)))
          (constructor (intern (format nil "MAKE-~A" (symbol-name name))
-                              (or (symbol-package name) *package*))))
+                              (definition-package name))))
     (dolist (option options)
       (unless (member (first option) '(:init :update :view :minimum-size :subscriptions :include
                                        :documentation))

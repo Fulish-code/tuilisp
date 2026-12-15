@@ -43,6 +43,18 @@ class of OBJECT, including those of the classes it includes, for printing and in
                    (format stream "~(~A~)=~S" name (slot-value widget name))
                    (format stream "~(~A~)=<unbound>" name))))))
 
+(defun definition-package (name)
+  "The package where the accessors and the constructor of the widget or application NAME are
+interned: the home package of NAME, so that evaluating a definition again, from any package, gives
+the same names; but the current package if NAME is a symbol that it only inherits (a name that
+a used package exports must not make functions in that package)."
+  (let ((home (symbol-package name)))
+    (if (and home
+             (not (eq home *package*))
+             (eq (find-symbol (symbol-name name) *package*) name))
+        *package*
+        (or home *package*))))
+
 (defun parse-slot-spec (spec)
   "The name, default form and plist of options (:DOC, :TYPE) of a slot given as NAME or
 (NAME DEFAULT :DOC string :TYPE type)."
@@ -57,7 +69,7 @@ class of OBJECT, including those of the classes it includes, for printing and in
 initarg, an initform and a reader and writer called CLASS-NAME-SLOT-NAME."
   (multiple-value-bind (name default options) (parse-slot-spec spec)
     (let ((accessor (intern (format nil "~A-~A" (symbol-name class-name) (symbol-name name))
-                            (or (symbol-package class-name) *package*))))
+                            (definition-package class-name))))
       `(,name :initarg ,(intern (symbol-name name) :keyword)
               :initform ,default
               :accessor ,accessor
@@ -119,7 +131,7 @@ class and the methods, and widgets that exist are updated (the new slots get the
                        '(widget)))
          (documentation (second (assoc :documentation options)))
          (constructor (intern (format nil "MAKE-~A" (symbol-name name))
-                              (or (symbol-package name) *package*))))
+                              (definition-package name))))
     (declare (ignorable own-names))
     (dolist (option options)
       (unless (member (first option) '(:render :render-stateful :block :include :documentation))

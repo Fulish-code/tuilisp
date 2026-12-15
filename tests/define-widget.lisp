@@ -133,3 +133,12 @@
   (signals error (macroexpand '(define-widget bad () (:frobnicate 1))))
   (signals error (macroexpand '(define-widget bad ((a 1 :bogus 2)))))
   (signals error (macroexpand '(define-widget bad () (:render (area) nil)))))
+
+(test define-widget-names-follow-the-package-of-the-name
+  ;; CENTERED is exported by tuilisp and only inherited here: the functions belong to this package
+  (let* ((form (macroexpand-1 '(define-widget centered ((text "")))))
+         (defun-form (find 'defun (rest form) :key #'first))
+         (accessor (getf (cdr (assoc 'text (fourth (find 'defclass (rest form) :key #'first)))) :accessor)))
+    (is (eq (find-symbol "MAKE-CENTERED" :tuilisp/tests) (second defun-form)))
+    (is (eq (find-symbol "CENTERED-TEXT" :tuilisp/tests) accessor))
+    (is (not (eq (find-symbol "MAKE-CENTERED" :tuilisp) (second defun-form))))))
