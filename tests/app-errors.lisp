@@ -164,3 +164,63 @@
   ;; an event source that is not one makes the first poll fail
   (signals error (start-app 'needs-room :backend (make-recording-backend 20 4) :events 42
                                         :refresh 0.02 :poll 0.01 :timeout 3)))
+
+;;; Restarts
+
+(test the-loop-offers-restore-terminal-and-skip-message
+  (let ((restarts nil))
+    (flet ((update (state message)
+             (declare (ignore state))
+             (when (eq message :look)
+               (setf restarts (mapcar #'restart-name (compute-restarts))))))
+      (with-test-app (app 'fragile :update #'update)
+        (app-send app :look :wait t)
+        (is (member 'restore-terminal restarts))
+        (is (member 'skip-message restarts))))))
+
+(test invoking-restore-terminal-leaves-the-application
+  (let* ((backend (make-recording-backend 20 3))
+         (app (start-app 'fragile :backend backend :refresh 0.02 :poll 0.01
+                                  :update (lambda (state message)
+                                            (declare (ignore state message))
+                                            (invoke-restart 'restore-terminal)))))
+    (app-send app :go)
+    (is (wait-for (lambda () (not (app-running-p app)))))
+    (is (eq :stopped (app-status app)))
+    (is (= 1 (recording-backend-restored backend)))))
+
+(test with-the-debugger-policy-errors-are-not-recorded-and-restarts-are-there
+  (let ((restarts nil))
+    (flet ((update (state message)
+             (declare (ignore state message))
+             (handler-bind ((error (lambda (condition)
+                                     (declare (ignore condition))
+                                     (setf restarts (mapcar #'restart-name (compute-restarts)))
+                                     (invoke-restart 'skip-message))))
+               (error "for the debugger"))))
+      (with-test-app (app 'fragile :update #'update :errors :debugger)
+        (app-send app :go :wait t)
+        (is (member 'skip-message restarts))
+        (is (member 'restore-terminal restarts))
+        (is (null (app-errors app)))
+        (is (app-running-p app))))))
+
+(test with-the-debugger-policy-a-view-error-offers-the-panel-restart
+  (let ((restarts nil)
+        (calls 0))
+    (flet ((view (state frame)
+             (declare (ignore state))
+             (incf calls)
+             (render-widget frame "fine" (frame-area frame))
+             (handler-bind ((error (lambda (condition)
+                                     (declare (ignore condition))
+                                     (setf restarts (mapcar #'restart-name (compute-restarts)))
+                                     (invoke-restart 'show-error-panel
+                                                     (make-condition 'simple-error
+                                                                     :format-control "chosen from the debugger")))))
+               (error "in the view"))))
+      (with-test-app (app 'fragile :view #'view :errors :debugger)
+        (is (wait-for-line app 0 "Error in the view"))
+        (is (member 'show-error-panel restarts))
+        (is (search "chosen from the debugger" (screen-line app 1)))
+        (is (null (app-errors app)))))))
