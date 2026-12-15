@@ -3,14 +3,17 @@
 Immediate-mode terminal user interfaces for Common Lisp, modelled on
 [Ratatui](https://ratatui.rs).
 
-> **Status:** early development. Phases 1 to 9 of the [roadmap](PHASES.md) (geometry, styles,
+> **Status:** early development. Phases 1 to 10 of the [roadmap](PHASES.md) (geometry, styles,
 > Unicode widths, styled text, the cell buffer, backends, the terminal, input events, the layout
-> solver and the widgets up to the graphics widgets) are done. You can draw styled cells on a terminal,
+> solver, the widgets up to the graphics widgets, and the idiomatic API with REPL development) are
+> done. You can draw styled cells on a terminal,
 > read keys, mouse and resize events, split areas with constraints, and render text, blocks
 > (borders, titles, padding, shadows), paragraphs (wrapping, scrolling, alignment), `clear` and
 > `fill`, lists, tables, tabs, scrollbars, gauges, sparklines and bar charts
 > (`examples/data-widgets.lisp`), and draw on a canvas (shapes, a world map), plot charts and show a
-> monthly calendar (`examples/graphics.lisp`).
+> monthly calendar (`examples/graphics.lisp`). You can write an application as a state with `update`
+> and `view` methods, run it in its own thread and redefine its view from the REPL while it runs
+> (`examples/counter-idiomatic.lisp`, [docs/repl-development.md](docs/repl-development.md)).
 
 TUILISP rebuilds Ratatui's design in Common Lisp: an immediate-mode renderer with a
 double buffer and diffing, a constraint-based layout system and a catalogue of composable
@@ -52,6 +55,44 @@ sbcl --load ~/quicklisp/setup.lisp --eval '(push #p"/path/to/tuilisp/" asdf:*cen
 `examples/crash.lisp` signals an error inside `with-ansi-terminal` to show the console coming back.
 Tests that need no terminal: `(asdf:test-system "tuilisp-ansi")`.
 
+## Idiomatic API and REPL development
+
+What Lisp has and Rust does not. These are in the core, portable like the rest:
+
+```lisp
+(define-style *alert* :white :on :red :bold)               ; styles that compose, and can be redefined
+
+(define-widget badge ((text "") (style *alert*))           ; a widget class and its RENDER method
+  (:render (area buffer)                                   ; slots are variables here
+    (buffer-set-string buffer (rect-x area) (rect-y area) text style)))
+
+(define-app counter ((count 0))                            ; state, update, view
+  (:update (state message)
+    (key-case message (#\q :quit) ((:up #\+) (incf count))))
+  (:view (state frame)
+    (with-layout (:vertical 1 (:fill 1) :in frame) (head body)   ; areas from the layout solver
+      (render-widget frame (make-badge :text "counter") head)
+      (render-widget frame (format nil "Count: ~D" count) body))))
+```
+
+The system `tuilisp-app` (needs threads and `bordeaux-threads`) runs it in its own thread, so the REPL
+stays free:
+
+```lisp
+(defparameter *app* (tuilisp-app:start-app 'counter))
+(tuilisp-app:inspect-app *app*)                            ; state, errors and the screen as text
+(tuilisp-app:app-send *app* (tuilisp:key-event #\+))       ; type a key
+(defmethod tuilisp:app-view ((state counter) frame) ...)   ; redefine: the next frame uses it
+```
+
+A widget that fails is a red box, a failing view is a panel, a message that fails is dropped, a
+terminal that is too small gets a message; all of these are conditions with restarts, and the loop keeps
+going and restores the terminal when it ends. `examples/counter-idiomatic.lisp` and
+`examples/data-widgets-idiomatic.lisp` are the counter and the data widgets tour written this way
+(53 and 112 lines, against 86 and 144). The workflow, the errors, the thread-safety rules and what does
+not hot-reload are in [docs/repl-development.md](docs/repl-development.md). Run the tests of
+`tuilisp-app` with `sbcl --non-interactive --load scripts/run-app-tests.lisp < /dev/null`.
+
 ## Running on Mezzano
 
 The `tuilisp-mezzano` system is a native backend for [Mezzano](https://github.com/froggey/Mezzano):
@@ -89,11 +130,13 @@ inside Mezzano with `tools/mezzano/run-mezzano-tests.lisp` (see `tools/mezzano/m
 | `src/` | Library sources |
 | `ansi/`, `tuilisp-ansi.asd` | Real-terminal backend (Unix and Windows) |
 | `mezzano/`, `tuilisp-mezzano.asd` | Native Mezzano backend |
+| `app/`, `tuilisp-app.asd` | Application loop in a thread, message queue, hot reloading, inspection |
 | `examples/` | Runnable examples |
 | `tools/mezzano/` | Scripts to run and test TUILISP in Mezzano under QEMU |
+| `tools/pty/` | Checks on a Linux pseudo-terminal: the input parser and a running application |
 | `tests/` | FiveAM test suite |
 | `scripts/` | Command-line helpers |
-| `docs/` | Design notes, including the [Ratatui study notes](docs/ratatui-notes.md) |
+| `docs/` | Design notes, including the [Ratatui study notes](docs/ratatui-notes.md) and the [REPL development guide](docs/repl-development.md) |
 | `PHASES.md` | Roadmap |
 
 ## License

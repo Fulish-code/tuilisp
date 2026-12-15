@@ -462,3 +462,89 @@ Choices made while porting, so later phases stay consistent.
   tests do not apply. The tests of `date.lisp` are new.
 - **Timing.** `scripts/perf-graphics.lisp` renders charts, canvases and calendars many times and
   prints the times; it asserts nothing.
+
+## Phase 10 decisions
+
+Ratatui has `ratatui-macros` (`line!`, `span!`, `text!`, `constraints!`, `vertical!`, `horizontal!`, `row!`)
+and leaves the application structure, error handling and the run loop to the user. Phase 10 is where
+TUILISP stops following Ratatui and uses what Common Lisp has. Nothing here has a Ratatui test to port;
+the behaviour is covered by new tests.
+
+- **Two systems.** The pure parts are in the core `tuilisp`: `with-layout`, `compose-style` and its
+  macros, `define-widget`, the application protocol and `define-app`, `key-case`, and the conditions.
+  They are ANSI Common Lisp with no implementation-specific code, so they run on CCL and ECL in CI. The
+  parts that need threads are in the new system `tuilisp-app` (`app/`, depends on `tuilisp`,
+  `tuilisp-ansi` and `bordeaux-threads`): the loop, the message queue, the registry, inspection.
+- **`with-layout`** is a macro over `layout` and `destructuring-bind`: `(with-layout (:vertical 3 (:fill 1)
+  :in frame) (header body) ...)`. Constraints are an integer (a length), `(:kind args...)` with the
+  arguments evaluated, a bare `:fill`, or any form giving a constraint designator; options are `:in`
+  (required; a rect or a frame), `:margin`, `:horizontal-margin`, `:vertical-margin`, `:flex` and
+  `:spacing`. Counts and options are checked when the macro expands, and the number of areas when it
+  runs. `nil` or `_` ignores an area. The areas come from the same solver and cache as `split`, so they
+  are those of Ratatui.
+- **Style composition** is `compose-style`, a function of parts: styles, modifier keywords, `:not`
+  modifier, `:fg`, `:bg`, `:on` (background), `:underline-color`, a color keyword (foreground) or an
+  argument list of `style`. `with-styles` binds names like `let*`, so a style can build on an earlier
+  one; `define-style` is `defparameter` (re-evaluating it changes the style, which is what a live
+  application needs); `styled` makes a span. They build on `patch-style`, so the result is exactly what
+  patching by hand gives.
+- **`define-widget`** defines a class (superclass `widget`, or `(:include ...)`), a constructor
+  `make-name` with the slots as keywords, accessors `name-slot`, a `print-object` that shows the slots,
+  and `render` / `render-stateful` methods in which the slots are variables (`with-slots`) and `area`,
+  `buffer` (and `state`) are the parameters. `(:block t)` adds a `block` slot that is drawn around the
+  widget with the area narrowed to its inside, as the built-in widgets do. Widgets are CLOS objects
+  where the built-in ones are structures: redefining a widget class updates the existing objects, which
+  is what hot reloading needs, and `render` is a method, so a widget is also drawn by `render-widget` and
+  by the other widgets. The names are interned in the home package of the name, or in the current package if the name is a symbol
+  that the current package only inherits (a widget called `centered` must not define `make-centered` in
+  `tuilisp`).
+- **The application protocol** is five generic functions on the state (`app-init`, `app-update`, `app-view`,
+  `app-minimum-size`, `app-subscriptions`) and `define-app`, which defines a state class and the methods
+  that its options give. This is the CLOS equivalent of Elm's `init`/`update`/`view`/`subscriptions`:
+  the state is mutated by `app-update` instead of returned, because the state object is what the REPL
+  looks at and what a class redefinition updates in place. A message is an event or any object; `:quit`
+  returned from `app-update` ends the application, which is the whole command language. There are no
+  commands apart from that: timers come from `app-subscriptions` (a list of `(seconds message)`), and
+  anything else can be sent from any thread with `app-send`.
+- **`key-case`** matches key presses: keys are codes, lists of codes, or `(:control #\c)`; shift only
+  counts if it is named, because a capital letter reaches the program with or without it depending on
+  the terminal; releases never match.
+- **Conditions.** `terminal-too-small` (restarts `use-minimum-size`, `wait-for-resize`), signalled by
+  `require-minimum-size`; `widget-render-error` (`skip-widget`, `render-placeholder`, `retry`),
+  signalled by `render-guarded`, which `render-widget` uses while `*render-guard*` is true. The guard is
+  off by default, so a widget error in a program that does not ask for it is the same error as before; the
+  application loop turns it on around the view. `render-guarded` signals from inside the handler of the
+  original error, so the restarts run where the error happened and `retry` re-renders after a fix. An
+  error in a widget inside another guarded widget belongs to the innermost. Both conditions derive from
+  `tuilisp-error`; the `restore-terminal` restart of the loop leaves the application and restores the
+  terminal (the generic function of the same name already existed, a restart has its own namespace).
+- **The loop** (`tuilisp-app`): one turn takes the queued messages, starts due timers, draws if
+  something changed or `:refresh` seconds passed, then waits at most `:poll` seconds for an event. The
+  application lock is held while `app-update` runs and while a frame is drawn. The redraw every refresh
+  interval (0.1 s) is what makes a redefinition appear without input; the diff keeps it free of output
+  when nothing changed. `app-send` is a list under its own small lock, so it never waits for a frame.
+  Messages from `app-send` wait at most one poll interval, since an event source cannot be woken from
+  another thread portably.
+- **Hot reload is not a feature of the loop.** It follows from the view, update and the others being
+  generic functions that are called through their names on every frame, and from the state being a
+  CLOS object. The loop only has to not capture anything: `:view` and `:update` accept symbols, which
+  are called through the symbol each time. `define-widget`, `define-app` and `define-style` are
+  written to be evaluated again; the tests of `tuilisp-app` redefine each of them in a running application.
+- **Errors in the loop are data.** The loop catches errors in the view (a panel), in a widget (a box), in
+  `app-update` (the message is dropped) and in the terminal (counted, 50 in a row end the loop), records
+  them as `app-failure` objects with the condition inside and goes on; the terminal is restored when the loop
+  ends in any way, as `with-ansi-terminal` always did. `:errors :debugger` stops catching them and
+  leaves the loop's restarts to the debugger.
+- **Examples.** `examples/counter-idiomatic.lisp` is 53 lines (39 without comments and blanks) against
+  86 (61) for `counter-app.lisp` plus `counter.lisp`; `examples/data-widgets-idiomatic.lisp` is 112 (94)
+  against 144 (119): the rest is the widgets' own arguments, which the macros do not shorten. The
+  rewrite moves the layout, key handling, the application loop and the terminal into the library.
+  Both are driven in the tests of `tuilisp-app` on the test backend.
+- **Not done.** No commands with results (an HTTP call whose answer becomes a message): any thread can
+  `app-send`, which is the same thing without a framework. No component tree or focus manager. No
+  macro for `Block` and `Paragraph` construction: the `make-` functions already take keywords. No
+  attempt to make `defstruct` hot-reloadable.
+- **Verification.** The tests of the core macros and conditions are part of `scripts/run-tests.lisp`.
+  The system `tuilisp-app` has its own, `scripts/run-app-tests.lisp`, because CCL and ECL in CI may
+  lack threads or Bordeaux-Threads; it passes on SBCL on Windows and on Linux (WSL). The interactive loop
+  was run in a Linux pseudo-terminal with `tools/pty/drive-app.py`; it was not run in Windows Terminal.

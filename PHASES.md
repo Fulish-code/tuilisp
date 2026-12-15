@@ -253,6 +253,19 @@ What Lisp brings that Rust does not:
 
 **Done when:** the demos rewritten with the idiomatic API are clearly shorter than their Rust versions.
 
+**Status:** done. Core (portable): `with-layout`, `compose-style` / `with-styles` / `define-style` /
+`styled`, `define-widget`, the application protocol (`app-init`, `app-update`, `app-view`,
+`app-minimum-size`, `app-subscriptions`) with `define-app` and `key-case`, and the conditions
+`terminal-too-small` and `widget-render-error` with their restarts. New system `tuilisp-app`
+(threads, Bordeaux-Threads): `run-app`, `start-app`, `stop-app`, `app-send`, `app-redraw`,
+`with-app-state`, `inspect-app`, a registry (`*current-app*`), error policies, and hot reloading of the
+view, update methods, classes, widgets and styles of a running application, tested headless and in a
+Linux pseudo-terminal. `examples/counter-idiomatic.lisp` (53 lines against 86) and
+`examples/data-widgets-idiomatic.lisp` (112 against 144) are the rewrites. The workflow and the honest
+list of what does not reload are in `docs/repl-development.md`. Only SBCL was run (Windows and Linux);
+`tuilisp-app` is not in CI; an interactive session in Windows Terminal, the Swank and Slynk hooks, and
+CCL and ECL for `tuilisp-app` were not run.
+
 ## Phase 11 — Polish and 1.0 (v1.0.0)
 
 - Performance: profile with `sb-sprof`, cut allocation in `buffer-diff` and the ANSI flush, type
