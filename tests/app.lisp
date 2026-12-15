@@ -124,7 +124,7 @@
     (unwind-protect
          (progn
            (is (= 3 (test-counter-count state)))
-           (is (= 10 (test-counter-step state)))
+           (is (= 10 (slot-value state (quote step))))
            (app-update state (key #\+))
            (is (= 13 (test-counter-count state))))
       (handler-bind ((warning #'muffle-warning))

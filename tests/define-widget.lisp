@@ -116,7 +116,7 @@
                                  (concatenate 'string text suffix) (style)))))
     (unwind-protect
          (progn
-           (is (equal "!" (test-badge-suffix badge)))
+           (is (equal "!" (slot-value badge (quote suffix))))
            (is (equal '("old!") (render-to-lines badge 10 1))))
       ;; restore the definition for the other tests
       (redefine '(define-widget test-badge
