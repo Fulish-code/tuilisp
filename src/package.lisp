@@ -318,7 +318,7 @@
 
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
-   #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines
+   #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines #:buffer-row-strings
    #:test-backend-scrollback-lines #:test-backend-resize
    #:test-backend-assertion-error #:test-backend-assertion-error-message
    #:test-backend-assert-lines #:test-backend-assert-buffer
@@ -352,4 +352,13 @@
    #:terminal-viewport-area #:terminal-last-known-area #:terminal-frame-count
    #:terminal-current-buffer #:terminal-previous-buffer #:terminal-size #:terminal-resize
    #:terminal-autoresize #:terminal-flush #:draw #:insert-before #:leave-terminal
-   #:with-terminal))
+   #:with-terminal
+
+   ;; conditions and restarts
+   #:tuilisp-error #:terminal-too-small #:terminal-too-small-required
+   #:terminal-too-small-actual #:require-minimum-size #:render-too-small-message
+   #:widget-render-error #:widget-render-error-widget #:widget-render-error-area
+   #:widget-render-error-cause #:*render-guard* #:render-guarded #:render-error-placeholder
+   #:render-error-panel #:condition-message
+   ;; restart names
+   #:use-minimum-size #:wait-for-resize #:skip-widget #:render-placeholder #:retry))

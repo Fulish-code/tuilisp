@@ -19,12 +19,17 @@ of frames drawn before this one and the cursor position requested for it, or NIL
   (cursor-position nil :type (or null pos)))
 
 (defun render-widget (frame widget area)
-  "Draw WIDGET into AREA of FRAME."
-  (render widget area (frame-buffer frame)))
+  "Draw WIDGET into AREA of FRAME. While *RENDER-GUARD* is true, an error in the widget is a
+WIDGET-RENDER-ERROR with restarts: see RENDER-GUARDED."
+  (if *render-guard*
+      (render-guarded widget area (frame-buffer frame))
+      (render widget area (frame-buffer frame))))
 
 (defun render-stateful-widget (frame widget area state)
-  "Draw WIDGET into AREA of FRAME with STATE."
-  (render-stateful widget area (frame-buffer frame) state))
+  "Draw WIDGET into AREA of FRAME with STATE. Guarded like RENDER-WIDGET."
+  (if *render-guard*
+      (render-guarded widget area (frame-buffer frame) state)
+      (render-stateful widget area (frame-buffer frame) state)))
 
 (defmethod set-cursor-position ((frame frame) x &optional y)
   "Show the cursor at this position after the frame is drawn; without this call it is hidden."
