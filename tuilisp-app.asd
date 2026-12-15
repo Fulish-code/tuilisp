@@ -22,7 +22,8 @@
   :serial t
   :pathname "tests/"
   :components ((:file "app-package")
-               (:file "app-runtime"))
+               (:file "app-runtime")
+               (:file "app-hot-reload"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp-app/tests :run-tests)
                (error "tuilisp-app tests failed."))))
