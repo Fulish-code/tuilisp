@@ -62,7 +62,8 @@
                (:file "conditions")
                (:file "terminal")
                (:file "event")
-               (:file "input-parser"))
+               (:file "input-parser")
+               (:file "layout-dsl"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
 (defsystem "tuilisp/tests"
@@ -116,7 +117,8 @@
                (:file "terminal")
                (:file "conditions")
                (:file "event")
-               (:file "input-parser"))
+               (:file "input-parser")
+               (:file "layout-dsl"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)
                (error "TUILISP tests failed."))))

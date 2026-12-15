@@ -360,5 +360,8 @@
    #:widget-render-error #:widget-render-error-widget #:widget-render-error-area
    #:widget-render-error-cause #:*render-guard* #:render-guarded #:render-error-placeholder
    #:render-error-panel #:condition-message
+
+   ;; declarative macros
+   #:with-layout #:ensure-area
    ;; restart names
    #:use-minimum-size #:wait-for-resize #:skip-widget #:render-placeholder #:retry))
