@@ -363,5 +363,6 @@
 
    ;; declarative macros
    #:with-layout #:ensure-area #:compose-style #:with-styles #:define-style #:styled
+   #:widget #:define-widget #:declared-slot-names
    ;; restart names
    #:use-minimum-size #:wait-for-resize #:skip-widget #:render-placeholder #:retry))
