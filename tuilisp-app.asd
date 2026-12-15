@@ -11,7 +11,8 @@
   :pathname "app/"
   :components ((:file "package")
                (:file "app")
-               (:file "loop"))
+               (:file "loop")
+               (:file "inspect"))
   :in-order-to ((test-op (test-op "tuilisp-app/tests"))))
 
 (defsystem "tuilisp-app/tests"
@@ -24,7 +25,8 @@
   :components ((:file "app-package")
                (:file "app-runtime")
                (:file "app-hot-reload")
-               (:file "app-errors"))
+               (:file "app-errors")
+               (:file "app-inspect"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp-app/tests :run-tests)
                (error "tuilisp-app tests failed."))))

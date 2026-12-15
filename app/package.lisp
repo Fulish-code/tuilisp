@@ -23,5 +23,5 @@ core does not: it supports the implementations that Bordeaux-Threads supports wi
    #:app-errors #:app-last-error #:app-clear-errors
    ;; restarts
    #:skip-message #:show-error-panel
-   ;; screen
-   #:app-screen #:app-screen-string))
+   ;; inspection
+   #:app-screen #:app-screen-string #:inspect-app #:inspect-in-emacs))
