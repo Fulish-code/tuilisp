@@ -54,9 +54,13 @@ them."
   "A character, a keyword for a named key, or (:F n) for a function key."
   '(or character keyword (cons (eql :f) (cons (integer 1) null))))
 
-(deftype key-kind () '(member :press :repeat :release))
+(deftype key-kind ()
+  "What happened to a key: :PRESS, :REPEAT or :RELEASE."
+  '(member :press :repeat :release))
 
 (deftype mouse-kind ()
+  "What a mouse event is: :DOWN, :UP, :DRAG, :MOVED, :SCROLL-UP, :SCROLL-DOWN, :SCROLL-LEFT or
+  :SCROLL-RIGHT."
   '(member :down :up :drag :moved :scroll-up :scroll-down :scroll-left :scroll-right))
 
 (defstruct (key-event (:constructor %key-event (code modifiers kind))
@@ -108,6 +112,8 @@ that go with :DOWN, :UP and :DRAG, and NIL for the other kinds."
   (gained-p nil :read-only t))
 
 (deftype event ()
+  "An event that an event source delivers: a KEY-EVENT, MOUSE-EVENT, RESIZE-EVENT, PASTE-EVENT or
+  FOCUS-EVENT."
   '(or key-event mouse-event resize-event paste-event focus-event))
 
 (defun event-p (object)

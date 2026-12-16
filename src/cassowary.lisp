@@ -161,7 +161,9 @@ distinct variable."
 
 ;;; Constraints
 
-(deftype relational-operator () '(member :le :eq :ge))
+(deftype relational-operator ()
+  "The operator of a solver constraint: :LE (at most), :EQ (equal) or :GE (at least)."
+  '(member :le :eq :ge))
 
 (defstruct (linear-constraint (:constructor %linear-constraint (expression operator strength))
                               (:copier nil)

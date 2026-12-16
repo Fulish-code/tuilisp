@@ -14,7 +14,9 @@
 
 ;;; Constraints
 
-(deftype u32 () '(unsigned-byte 32))
+(deftype u32 ()
+  "An unsigned 32-bit integer."
+  '(unsigned-byte 32))
 
 (defun constraint-min (value)
   "At least VALUE cells."
@@ -107,6 +109,8 @@
 ;;; Flex and spacing
 
 (deftype flex ()
+  "How a layout distributes the space that its constraints leave over: :LEGACY, :START, :END,
+  :CENTER, :SPACE-BETWEEN, :SPACE-EVENLY or :SPACE-AROUND."
   '(member :legacy :start :end :center :space-between :space-evenly :space-around))
 
 (defun ensure-spacing (designator)

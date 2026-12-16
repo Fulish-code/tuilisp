@@ -44,7 +44,9 @@
   "True if OBJECT is a color."
   (or (named-color-p object) (rgb-p object) (indexed-p object)))
 
-(deftype color () '(satisfies color-p))
+(deftype color ()
+  "A color: a named color (a keyword), an RGB or an INDEXED."
+  '(satisfies color-p))
 
 (defun color-from-u32 (u)
   "The RGB color #xRRGGBB."

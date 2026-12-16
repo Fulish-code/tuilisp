@@ -13,7 +13,9 @@
 (defconstant +u16-max+ #xFFFF
   "The biggest u16 value, 65535: the limit of coordinates and sizes.")
 
-(deftype u16 () '(unsigned-byte 16))
+(deftype u16 ()
+  "An unsigned 16-bit integer: the type of coordinates and sizes."
+  '(unsigned-byte 16))
 (deftype i32 () '(signed-byte 32))
 
 (defconstant +i32-min+ (- (expt 2 31)))
@@ -149,9 +151,15 @@
 ;;; Vertical alignment is one of :TOP (default), :CENTER, :BOTTOM.
 ;;; Direction is :HORIZONTAL or :VERTICAL (default).
 
-(deftype horizontal-alignment () '(member :left :center :right))
-(deftype vertical-alignment () '(member :top :center :bottom))
-(deftype direction () '(member :horizontal :vertical))
+(deftype horizontal-alignment ()
+  "Where content goes in the width of its area: :LEFT, :CENTER or :RIGHT."
+  '(member :left :center :right))
+(deftype vertical-alignment ()
+  "Where content goes in the height of its area: :TOP, :CENTER or :BOTTOM."
+  '(member :top :center :bottom))
+(deftype direction ()
+  "The direction of a layout: :HORIZONTAL or :VERTICAL."
+  '(member :horizontal :vertical))
 
 (defun direction-perpendicular (direction)
   "The other direction: :VERTICAL for :HORIZONTAL and :HORIZONTAL for :VERTICAL."
