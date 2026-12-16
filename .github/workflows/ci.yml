@@ -61,3 +61,7 @@ jobs:
 
       - name: Run tests
         run: $LISP scripts/run-tests.lisp < /dev/null
+
+      - name: Run application tests (tuilisp-app, threads)
+        if: matrix.lisp == 'sbcl'
+        run: $LISP scripts/run-app-tests.lisp < /dev/null
