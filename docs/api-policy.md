@@ -122,8 +122,7 @@ CCL, ECL and Mezzano:
 
 A change to a core file that breaks the rule is a bug, and a new feature that needs more than the rule
 allows goes into a new system. The test suite is meant to pass on SBCL, CCL and ECL (the plan for
-1.0). A CI workflow for SBCL (Linux and Windows), CCL and ECL is in `.github/workflows/ci.yml`; locally
-the suite has been run on SBCL only.
+1.0). A CI workflow for SBCL (Linux and Windows), CCL and ECL is in `.github/workflows/ci.yml`; the core suite has been run locally on SBCL, CCL and ECL.
 
-One known exception: `version` reads the version number from ASDF (`asdf:component-version`), so it
-needs ASDF, which a system such as Mezzano does not have. Everything else in the core follows the rule.
+`version` reads the version number from ASDF when ASDF is loaded and returns `nil` otherwise (a system such as
+Mezzano may load the sources without it). Everything else in the core follows the rule.
