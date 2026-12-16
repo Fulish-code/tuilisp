@@ -16,8 +16,8 @@ Contents: [1. Install](#1-install) · [2. Hello, world](#2-hello-world) ·
 
 TUILISP needs a Common Lisp implementation and [Quicklisp](https://www.quicklisp.org) (or just ASDF
 if you install the few dependencies yourself). SBCL 2.x is the implementation the library is
-developed and tested on. CCL and ECL are the goal of the portability work for 1.0; the core avoids
-implementation-specific code, but its test suite has so far only been run on SBCL, so treat the
+developed and tested on. CCL and ECL are targets: the core avoids implementation-specific code and a CI workflow for them
+is in the repository, but the test suite has so far been run locally on SBCL only, so treat the
 others as untested. See [install.md](install.md) for the details.
 
 Put the project where ASDF can find it. With Quicklisp, that is `local-projects`:
