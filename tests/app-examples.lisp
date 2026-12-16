@@ -60,3 +60,38 @@
       (is (screen-contains app "Sparkline"))
       (is (app-running-p app))
       (is (null (app-errors app))))))
+
+(test todo-example
+  (load-example "todo")
+  (let ((class (find-symbol "TODO" "TUILISP-TODO")))
+    (with-test-app (app class :width 40 :height 10 :refresh nil)
+      (app-redraw app :wait t)
+      (is (screen-contains app "To do"))
+      (is (screen-contains app "> [x] Read the tutorial"))
+      (is (screen-contains app "[ ] Write a to-do list"))
+      ;; Move down and toggle the second task.
+      (app-send app (key :down))
+      (app-send app (key #\space) :wait t)
+      (is (screen-contains app "> [x] Write a to-do list"))
+      ;; Add a task: the keys go to the entry line until Enter.
+      (app-send app (key #\a))
+      (app-send app (key #\w))
+      (app-send app (key #\x))
+      (app-send app (key :backspace))
+      (app-send app (key #\i) :wait t)
+      (is (screen-contains app "wi"))
+      (app-send app (key :enter) :wait t)
+      (is (screen-contains app "> [ ] wi"))
+      ;; Delete it.
+      (app-send app (key #\d) :wait t)
+      (is (not (screen-contains app "[ ] wi")))
+      (is (screen-contains app "> [ ] Redefine its view from the REPL"))
+      ;; Escape gives up a new task.
+      (app-send app (key #\a))
+      (app-send app (key #\z))
+      (app-send app (key :escape) :wait t)
+      (is (screen-contains app "up/down move"))
+      (is (not (screen-contains app "[ ] z")))
+      (app-send app (key #\q) :wait t)
+      (is (wait-for (lambda () (not (app-running-p app)))))
+      (is (null (app-errors app))))))
