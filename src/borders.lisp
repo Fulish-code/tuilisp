@@ -14,12 +14,18 @@
 +BORDERS-BOTTOM+ and +BORDERS-LEFT+."
   '(unsigned-byte 4))
 
-(defconstant +borders-none+ #b0000)
-(defconstant +borders-top+ #b0001)
-(defconstant +borders-right+ #b0010)
-(defconstant +borders-bottom+ #b0100)
-(defconstant +borders-left+ #b1000)
-(defconstant +borders-all+ #b1111)
+(defconstant +borders-none+ #b0000
+  "The set of borders with no side.")
+(defconstant +borders-top+ #b0001
+  "The set of borders with the top side only; combine sets with LOGIOR.")
+(defconstant +borders-right+ #b0010
+  "The set of borders with the right side only; combine sets with LOGIOR.")
+(defconstant +borders-bottom+ #b0100
+  "The set of borders with the bottom side only; combine sets with LOGIOR.")
+(defconstant +borders-left+ #b1000
+  "The set of borders with the left side only; combine sets with LOGIOR.")
+(defconstant +borders-all+ #b1111
+  "The set of borders with all four sides.")
 
 (defun ensure-borders (designator)
   "The set of borders for DESIGNATOR: a set of borders, one of the keywords :TOP, :RIGHT,

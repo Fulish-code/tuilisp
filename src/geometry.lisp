@@ -10,7 +10,8 @@
 
 (in-package #:tuilisp)
 
-(defconstant +u16-max+ #xFFFF)
+(defconstant +u16-max+ #xFFFF
+  "The biggest u16 value, 65535: the limit of coordinates and sizes.")
 
 (deftype u16 () '(unsigned-byte 16))
 (deftype i32 () '(signed-byte 32))
@@ -47,8 +48,12 @@
         (format stream "~D ~D" (pos-x p) (pos-y p)))
       (format stream "(~D, ~D)" (pos-x p) (pos-y p))))
 
-(defun pos-origin () (pos 0 0))
-(defun pos-max () (pos +u16-max+ +u16-max+))
+(defun pos-origin ()
+  "The position (0, 0)."
+  (pos 0 0))
+(defun pos-max ()
+  "The position with both coordinates at +U16-MAX+."
+  (pos +u16-max+ +u16-max+))
 
 ;;; Size
 
@@ -65,8 +70,12 @@
         (format stream "~Dx~D" (size-width s) (size-height s)))
       (format stream "~Dx~D" (size-width s) (size-height s))))
 
-(defun size-zero () (size 0 0))
-(defun size-max () (size +u16-max+ +u16-max+))
+(defun size-zero ()
+  "The size of zero columns by zero rows."
+  (size 0 0))
+(defun size-max ()
+  "The size with both dimensions at +U16-MAX+."
+  (size +u16-max+ +u16-max+))
 
 (defun size-area (size)
   "Number of cells in SIZE."
@@ -106,15 +115,22 @@
         (format stream "~D ~D" (offset-x o) (offset-y o)))
       (format stream "(~D, ~D)" (offset-x o) (offset-y o))))
 
-(defun offset-zero () (offset 0 0))
-(defun offset-min () (offset +i32-min+ +i32-min+))
-(defun offset-max () (offset +i32-max+ +i32-max+))
+(defun offset-zero ()
+  "The offset (0, 0)."
+  (offset 0 0))
+(defun offset-min ()
+  "The offset with both components at the smallest 32-bit signed integer."
+  (offset +i32-min+ +i32-min+))
+(defun offset-max ()
+  "The offset with both components at the biggest 32-bit signed integer."
+  (offset +i32-max+ +i32-max+))
 
 (defun offset-negate (offset)
   "The opposite of OFFSET. Like Rust, negating +I32-MIN+ is an error."
   (offset (- (offset-x offset)) (- (offset-y offset))))
 
 (defun pos-to-offset (pos)
+  "POS as an OFFSET with the same coordinates."
   (offset (pos-x pos) (pos-y pos)))
 
 (defun pos-offset (pos offset)
@@ -138,6 +154,7 @@
 (deftype direction () '(member :horizontal :vertical))
 
 (defun direction-perpendicular (direction)
+  "The other direction: :VERTICAL for :HORIZONTAL and :HORIZONTAL for :VERTICAL."
   (ecase direction
     (:horizontal :vertical)
     (:vertical :horizontal)))
@@ -165,13 +182,19 @@
         (with-debug-output (r stream) (body))
         (body))))
 
-(defun rect-zero () (%rect 0 0 0 0))
-(defun rect-max () (%rect 0 0 +u16-max+ +u16-max+))
+(defun rect-zero ()
+  "The empty rect at (0, 0)."
+  (%rect 0 0 0 0))
+(defun rect-max ()
+  "The biggest rect: at (0, 0), +U16-MAX+ columns wide and rows high."
+  (%rect 0 0 +u16-max+ +u16-max+))
 
 (defun rect-from-pos-size (pos size)
+  "A rect whose top-left corner is POS and whose size is SIZE."
   (%rect (pos-x pos) (pos-y pos) (size-width size) (size-height size)))
 
 (defun rect-from-size (size)
+  "A rect at (0, 0) with the size SIZE."
   (%rect 0 0 (size-width size) (size-height size)))
 
 (defun rect-area (rect)
@@ -179,12 +202,21 @@
   (* (rect-width rect) (rect-height rect)))
 
 (defun rect-empty-p (rect)
+  "True if RECT has no cells, that is if its width or its height is zero."
   (or (zerop (rect-width rect)) (zerop (rect-height rect))))
 
-(defun rect-left (rect) (rect-x rect))
-(defun rect-right (rect) (sat+ (rect-x rect) (rect-width rect)))
-(defun rect-top (rect) (rect-y rect))
-(defun rect-bottom (rect) (sat+ (rect-y rect) (rect-height rect)))
+(defun rect-left (rect)
+  "The x coordinate of the left edge of RECT."
+  (rect-x rect))
+(defun rect-right (rect)
+  "The x coordinate just after the last column of RECT: x plus width, at most +U16-MAX+."
+  (sat+ (rect-x rect) (rect-width rect)))
+(defun rect-top (rect)
+  "The y coordinate of the top edge of RECT."
+  (rect-y rect))
+(defun rect-bottom (rect)
+  "The y coordinate just after the last row of RECT: y plus height, at most +U16-MAX+."
+  (sat+ (rect-y rect) (rect-height rect)))
 
 (defun rect-pos (rect)
   "The top-left corner of RECT as a POS."
@@ -194,8 +226,12 @@
   "The size of RECT as a SIZE."
   (size (rect-width rect) (rect-height rect)))
 
-(defun pos-from-rect (rect) (rect-pos rect))
-(defun size-from-rect (rect) (rect-size rect))
+(defun pos-from-rect (rect)
+  "The top-left corner of RECT as a POS; the same as RECT-POS."
+  (rect-pos rect))
+(defun size-from-rect (rect)
+  "The size of RECT as a SIZE; the same as RECT-SIZE."
+  (rect-size rect))
 
 (defun rect-inner (rect margin)
   "RECT shrunk by MARGIN on every side, or the zero rect if it does not fit."

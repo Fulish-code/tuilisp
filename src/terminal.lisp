@@ -95,9 +95,12 @@ many rows from the cursor down, or (:FIXED rect)."
                       :last-known-cursor-pos cursor-pos))))
 
 (defun terminal-current-buffer (terminal)
+  "The buffer that the next DRAW call renders into."
   (svref (terminal-buffers terminal) (terminal-current terminal)))
 
 (defun terminal-previous-buffer (terminal)
+  "The buffer of the previous frame, which the current one is compared with to find what to send
+  to the backend."
   (svref (terminal-buffers terminal) (- 1 (terminal-current terminal))))
 
 (defun terminal-size (terminal)

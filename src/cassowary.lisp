@@ -20,11 +20,16 @@
 ;;; A strength is a double between 0 and +STRENGTH-REQUIRED+. A constraint with a lower strength
 ;;; may be violated when the solver cannot satisfy everything.
 
-(defconstant +strength-required+ 1001001000d0)
-(defconstant +strength-strong+ 1000000d0)
-(defconstant +strength-medium+ 1000d0)
-(defconstant +strength-weak+ 1d0)
-(defconstant +strength-zero+ 0d0)
+(defconstant +strength-required+ 1001001000d0
+  "The strength of a constraint that must be satisfied.")
+(defconstant +strength-strong+ 1000000d0
+  "The strength of a strong constraint, lower than required.")
+(defconstant +strength-medium+ 1000d0
+  "The strength of a medium constraint, lower than strong.")
+(defconstant +strength-weak+ 1d0
+  "The strength of a weak constraint, lower than medium.")
+(defconstant +strength-zero+ 0d0
+  "The lowest strength, zero.")
 
 (defun strength (value)
   "VALUE as a strength: a double clamped to the range [0, +STRENGTH-REQUIRED+]."
@@ -39,10 +44,18 @@ to 0..1000 before being applied to its level."
                  (part medium +strength-medium+)
                  (part weak +strength-weak+)))))
 
-(defun strength-add (a b) (strength (+ a b)))
-(defun strength-sub (a b) (strength (- a b)))
-(defun strength-mul (strength factor) (strength (* strength (float factor 1d0))))
-(defun strength-div (strength divisor) (strength (/ strength (float divisor 1d0))))
+(defun strength-add (a b)
+  "The sum of the strengths A and B, as a strength."
+  (strength (+ a b)))
+(defun strength-sub (a b)
+  "The strength A minus the strength B, as a strength (not below zero)."
+  (strength (- a b)))
+(defun strength-mul (strength factor)
+  "STRENGTH multiplied by the number FACTOR, as a strength."
+  (strength (* strength (float factor 1d0))))
+(defun strength-div (strength divisor)
+  "STRENGTH divided by the number DIVISOR, as a strength."
+  (strength (/ strength (float divisor 1d0))))
 
 ;;; Variables
 
@@ -56,6 +69,7 @@ distinct variable."
   (id 0 :type fixnum :read-only t))
 
 (defun make-solver-variable ()
+  "A new solver variable, different from every other one."
   (%make-solver-variable (incf *variable-counter*)))
 
 (defmethod print-object ((v solver-variable) stream)
@@ -72,6 +86,7 @@ distinct variable."
   (coefficient 1d0 :type double-float :read-only t))
 
 (defun linear-term (variable &optional (coefficient 1d0))
+  "The term COEFFICIENT times VARIABLE. COEFFICIENT is 1 by default."
   (%linear-term variable (float coefficient 1d0)))
 
 (defmethod print-object ((term linear-term) stream)
@@ -157,6 +172,8 @@ distinct variable."
   (strength +strength-required+ :type double-float :read-only t))
 
 (defun linear-constraint (expression operator &optional (strength +strength-required+))
+  "The constraint EXPRESSION OPERATOR 0 with STRENGTH (required by default). OPERATOR is :LE, :EQ
+  or :GE."
   (%linear-constraint (to-linear-expression expression) operator (strength strength)))
 
 (defmethod print-object ((c linear-constraint) stream)
@@ -175,22 +192,28 @@ numbers, variables, terms or expressions. Kasuari writes it `lhs |EQ(strength)| 
   (:documentation "Base type of every error the solver signals."))
 
 (define-condition duplicate-constraint (solver-error) ()
-  (:report "The constraint was already added to the solver."))
+  (:report "The constraint was already added to the solver.")
+  (:documentation "Signalled when a constraint that is already in the solver is added again."))
 
 (define-condition unsatisfiable-constraint (solver-error) ()
-  (:report "The constraint cannot be satisfied."))
+  (:report "The constraint cannot be satisfied.")
+  (:documentation "Signalled when a required constraint conflicts with the ones already in the solver."))
 
 (define-condition unknown-constraint (solver-error) ()
-  (:report "The constraint is not in the solver."))
+  (:report "The constraint is not in the solver.")
+  (:documentation "Signalled when a constraint that is not in the solver is removed."))
 
 (define-condition duplicate-edit-variable (solver-error) ()
-  (:report "The variable is already an edit variable."))
+  (:report "The variable is already an edit variable.")
+  (:documentation "Signalled when a variable that is already an edit variable is made one again."))
 
 (define-condition unknown-edit-variable (solver-error) ()
-  (:report "The variable is not an edit variable."))
+  (:report "The variable is not an edit variable.")
+  (:documentation "Signalled when a variable that is not an edit variable is used as one."))
 
 (define-condition bad-required-strength (solver-error) ()
-  (:report "An edit variable cannot have the required strength."))
+  (:report "An edit variable cannot have the required strength.")
+  (:documentation "Signalled when an edit variable is given the required strength, which it cannot have."))
 
 (define-condition internal-solver-error (solver-error)
   ((message :initarg :message :reader internal-solver-error-message))
@@ -324,6 +347,7 @@ suggest values for them, then read the results with SOLVER-FETCH-CHANGES or SOLV
   (id-tick 1 :type fixnum))
 
 (defun make-solver ()
+  "A new solver with no constraints."
   (%make-solver))
 
 (defmethod print-object ((s solver) stream)
@@ -621,6 +645,8 @@ added and UNSATISFIABLE-CONSTRAINT if it conflicts with the required constraints
       nil)))
 
 (defun solver-add-constraints (solver constraints)
+  "Add each of the constraints in the list CONSTRAINTS to SOLVER, as SOLVER-ADD-CONSTRAINT does
+  one by one."
   (dolist (constraint constraints)
     (solver-add-constraint solver constraint)))
 
@@ -663,6 +689,7 @@ added and UNSATISFIABLE-CONSTRAINT if it conflicts with the required constraints
       nil)))
 
 (defun solver-has-constraint-p (solver constraint)
+  "True if CONSTRAINT, that very object, was added to SOLVER and not removed."
   (nth-value 1 (gethash constraint (solver-constraints solver))))
 
 (defun solver-add-edit-variable (solver variable strength)
@@ -679,6 +706,8 @@ added and UNSATISFIABLE-CONSTRAINT if it conflicts with the required constraints
   nil)
 
 (defun solver-remove-edit-variable (solver variable)
+  "Make VARIABLE not editable any more. Signals UNKNOWN-EDIT-VARIABLE if it is not an edit
+  variable of SOLVER."
   (multiple-value-bind (info found) (gethash variable (solver-edits solver))
     (unless found
       (error 'unknown-edit-variable))
@@ -689,6 +718,7 @@ added and UNSATISFIABLE-CONSTRAINT if it conflicts with the required constraints
   nil)
 
 (defun solver-has-edit-variable-p (solver variable)
+  "True if VARIABLE is an edit variable of SOLVER."
   (nth-value 1 (gethash variable (solver-edits solver))))
 
 (defun solver-suggest-value (solver variable value)

@@ -66,6 +66,7 @@
   (first constraint))
 
 (defun constraint-default ()
+  "The constraint that a layout uses when none is given: Percentage(100)."
   (constraint-percentage 100))
 
 (defun constraint-string (constraint)
@@ -80,6 +81,7 @@
       (:fill (format nil "Fill(~D)" (second constraint))))))
 
 (defun constraints-from-lengths (values)
+  "Length constraints from a list of numbers."
   (mapcar #'constraint-length values))
 
 (defun constraints-from-ratios (pairs)
@@ -87,15 +89,19 @@
   (mapcar (lambda (pair) (constraint-ratio (first pair) (second pair))) pairs))
 
 (defun constraints-from-percentages (values)
+  "Percentage constraints from a list of numbers."
   (mapcar #'constraint-percentage values))
 
 (defun constraints-from-maxes (values)
+  "Max constraints from a list of numbers."
   (mapcar #'constraint-max values))
 
 (defun constraints-from-mins (values)
+  "Min constraints from a list of numbers."
   (mapcar #'constraint-min values))
 
 (defun constraints-from-fills (weights)
+  "Fill constraints from a list of weights."
   (mapcar #'constraint-fill weights))
 
 ;;; Flex and spacing
@@ -119,7 +125,8 @@ not negative and overlap otherwise, clamped to the i16 range."
 
 ;;; Layout
 
-(defconstant +default-layout-cache-size+ 500)
+(defconstant +default-layout-cache-size+ 500
+  "The number of layouts that the layout cache keeps by default.")
 
 (defstruct (layout (:constructor %layout (direction constraints margin flex spacing))
                    (:copier nil)

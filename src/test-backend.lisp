@@ -51,7 +51,8 @@
 (define-condition test-backend-assertion-error (error)
   ((message :initarg :message :reader test-backend-assertion-error-message))
   (:report (lambda (condition stream)
-             (write-string (test-backend-assertion-error-message condition) stream))))
+             (write-string (test-backend-assertion-error-message condition) stream)))
+  (:documentation "Signalled by the TEST-BACKEND-ASSERT functions when the screen is not what was expected."))
 
 (defun assertion-failure (control &rest arguments)
   (error 'test-backend-assertion-error :message (apply #'format nil control arguments)))

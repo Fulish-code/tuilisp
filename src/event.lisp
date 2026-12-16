@@ -20,7 +20,8 @@
     (:meta . #b100000))
   "Key modifier names and their bits; the same bits as the kitty keyboard protocol.")
 
-(defconstant +all-key-modifiers+ #b111111)
+(defconstant +all-key-modifiers+ #b111111
+  "The bit mask with the bits of every key modifier set.")
 
 (defun ensure-key-modifiers (designator)
   "Turn a key modifier designator into a bit mask: an integer, a modifier keyword or a list of
@@ -110,6 +111,7 @@ that go with :DOWN, :UP and :DRAG, and NIL for the other kinds."
   '(or key-event mouse-event resize-event paste-event focus-event))
 
 (defun event-p (object)
+  "True if OBJECT is an event: a key, mouse, resize, paste or focus event."
   (typep object 'event))
 
 (defun event= (a b)

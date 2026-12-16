@@ -128,7 +128,9 @@ palette index (\"10\") or an RGB color (\"#FF8800\"), like Ratatui's Color::from
   ((input :initarg :input :reader color-parse-error-input))
   (:report (lambda (condition stream)
              (format stream "Failed to parse ~S as a color."
-                     (color-parse-error-input condition)))))
+                     (color-parse-error-input condition))))
+  (:documentation "Signalled when a string is not a color name, an index or a hexadecimal color. The string is
+  COLOR-PARSE-ERROR-INPUT."))
 
 (defun ensure-color (designator)
   "Turn a color designator into a color: a color, a string accepted by PARSE-COLOR,
@@ -157,7 +159,8 @@ a list (r g b) or (r g b a), or a vector of 3 or 4 bytes (the alpha is ignored).
     (:crossed-out . #b100000000))
   "Modifier names and their bits, as in Ratatui's Modifier.")
 
-(defconstant +all-modifiers+ #b111111111)
+(defconstant +all-modifiers+ #b111111111
+  "The bit mask with the bits of every style modifier set.")
 
 (defun modifier-bit (name)
   (or (cdr (assoc name *modifier-bits*))

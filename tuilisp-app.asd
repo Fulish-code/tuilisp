@@ -12,7 +12,8 @@
   :components ((:file "package")
                (:file "app")
                (:file "loop")
-               (:file "inspect"))
+               (:file "inspect")
+               (:file "documentation"))
   :in-order-to ((test-op (test-op "tuilisp-app/tests"))))
 
 (defsystem "tuilisp-app/tests"
