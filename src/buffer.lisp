@@ -116,28 +116,59 @@ area signals BUFFER-INDEX-ERROR. This is Rust's buffer[(x, y)]."
 
 ;;; Writing
 
+(defparameter *ascii-symbols*
+  (let ((symbols (make-array 128 :initial-element nil)))
+    (loop for code from #x20 to #x7E
+          do (setf (svref symbols code) (make-string 1 :initial-element (code-char code))))
+    symbols)
+  "The one-character strings of the printable ASCII characters. Buffers share them, as they are
+by far the most common symbols and the diff finds that two cells have the same one by comparing
+the pointers. Nothing in the library changes the string of a cell in place.")
+
+(defun buffer-set-ascii (buffer x y string count style)
+  "Write the first COUNT characters of STRING, which are printable ASCII, from column X of row Y.
+Each is a grapheme of width one."
+  (declare (type simple-char-string string) (type fixnum count))
+  (let ((cells (buffer-content buffer))
+        (index (buffer-index-of buffer x y)))
+    (declare (type fixnum index))
+    (dotimes (i count)
+      (let ((cell (svref cells (+ index i))))
+        (setf (cell-raw-symbol cell) (svref *ascii-symbols* (char-code (schar string i))))
+        (cell-set-style cell style)))))
+
 (defun buffer-set-stringn (buffer x y string max-width style)
   "Write STRING with STYLE (a style designator) starting at column X of row Y, using at most
 MAX-WIDTH columns and stopping at the right edge of the area. Graphemes with a control character
 or no width are skipped, and a grapheme that does not fit is not drawn. Returns the position
 after the last cell written, as two values."
   (let ((remaining (min (sat- (rect-right (buffer-area buffer)) x) max-width +u16-max+))
-        (style (ensure-style style)))
-    (dolist (symbol (string-graphemes string))
-      (unless (find-if #'rust-control-char-p symbol)
-        (let ((width (string-cell-width symbol)))
-          (when (plusp width)
-            (when (< remaining width)
-              (return))
-            (decf remaining width)
-            (cell-set-style (cell-set-symbol (buffer-ref buffer x y) symbol) style)
-            (let ((next (+ x width)))
-              (incf x)
-              ;; the cells after a wide grapheme are hidden by it
-              (loop while (< x next)
-                    do (cell-reset (buffer-ref buffer x y))
-                       (incf x)))))))
-    (values x y)))
+        (style (ensure-style style))
+        (string (if (typep string 'simple-char-string)
+                    string
+                    (coerce string 'simple-char-string))))
+    (if (printable-ascii-string-p string)
+        ;; every character is a grapheme that takes one column
+        (let ((count (min (length string) remaining)))
+          (when (plusp count)
+            (buffer-set-ascii buffer x y string count style))
+          (values (+ x count) y))
+        (progn
+          (dolist (symbol (string-graphemes string))
+            (unless (find-if #'rust-control-char-p symbol)
+              (let ((width (string-cell-width symbol)))
+                (when (plusp width)
+                  (when (< remaining width)
+                    (return))
+                  (decf remaining width)
+                  (cell-set-style (cell-set-symbol (buffer-ref buffer x y) symbol) style)
+                  (let ((next (+ x width)))
+                    (incf x)
+                    ;; the cells after a wide grapheme are hidden by it
+                    (loop while (< x next)
+                          do (cell-reset (buffer-ref buffer x y))
+                             (incf x)))))))
+          (values x y)))))
 
 (defun buffer-set-string (buffer x y string style)
   "Write STRING with STYLE starting at column X of row Y. See BUFFER-SET-STRINGN."
