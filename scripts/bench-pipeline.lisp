@@ -271,4 +271,6 @@ not known) and the number of calls per round."
                 (output-bytes width height sparse-changes) (output-bytes width height t)))))
   (format t "~&Frame budget for 60 fps: 16.7 ms.~%"))
 
-(run)
+;; scripts/profile-pipeline.lisp loads this file for its scenarios and sets this variable
+(unless (boundp 'cl-user::*tuilisp-bench-library*)
+  (run))

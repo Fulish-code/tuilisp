@@ -55,6 +55,7 @@ space. Ratatui's Cell::new and Cell::default."
            (string symbol)
            (character (string symbol)))))
 
+(declaim (inline cell-symbol))
 (defun cell-symbol (cell)
   "The symbol shown by CELL: a single space if it has none."
   (or (cell-raw-symbol cell) " "))
@@ -147,14 +148,39 @@ symbol (see STRING-CELL-WIDTH)."
         (second option)
         (string-cell-width (cell-symbol cell)))))
 
+(declaim (inline color=))
+(defun color= (a b)
+  "True if the colors A and B are equal. Colors are keywords, RGB or INDEXED, so this is what EQUALP
+says, without the generic dispatch."
+  (or (eq a b)
+      (and (rgb-p a) (rgb-p b)
+           (= (rgb-r a) (rgb-r b)) (= (rgb-g a) (rgb-g b)) (= (rgb-b a) (rgb-b b)))
+      (and (indexed-p a) (indexed-p b)
+           (= (indexed-index a) (indexed-index b)))))
+
+(defun symbols= (a b)
+  "True if the strings A and B have the same characters. Most cells of two frames share their
+symbol or have one of the same length, and strings made by this library are SIMPLE-CHAR-STRINGs,
+so those take a loop with declared types."
+  (or (eq a b)
+      (let ((length (length a)))
+        (and (= length (length b))
+             (if (and (typep a 'simple-char-string) (typep b 'simple-char-string))
+                 (dotimes (i length t)
+                   (unless (char= (schar a i) (schar b i))
+                     (return nil)))
+                 (string= a b))))))
+
 (defun cell= (a b)
   "True if the cells A and B are equal. A cell without a symbol equals one with a space."
-  (and (string= (cell-symbol a) (cell-symbol b))
-       (equalp (cell-fg a) (cell-fg b))
-       (equalp (cell-bg a) (cell-bg b))
-       (equalp (cell-underline-color a) (cell-underline-color b))
+  (and (symbols= (cell-symbol a) (cell-symbol b))
        (= (cell-modifier a) (cell-modifier b))
-       (equal (cell-diff-option a) (cell-diff-option b))
+       (color= (cell-fg a) (cell-fg b))
+       (color= (cell-bg a) (cell-bg b))
+       (color= (cell-underline-color a) (cell-underline-color b))
+       (let ((option-a (cell-diff-option a))
+             (option-b (cell-diff-option b)))
+         (or (eq option-a option-b) (equal option-a option-b)))
        (eq (cell-skip a) (cell-skip b))))
 
 (defmethod print-object ((cell cell) stream)

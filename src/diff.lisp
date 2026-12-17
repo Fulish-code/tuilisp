@@ -9,6 +9,7 @@
   (modifier :reversed :underlined :slow-blink :rapid-blink :crossed-out)
   "Modifiers that can be seen on a blank cell.")
 
+(declaim (inline cell-skipped-p))
 (defun cell-skipped-p (cell)
   "True if CELL is never drawn: its diff option is :SKIP, or it has the older SKIP flag and no
 other diff option."
@@ -45,13 +46,19 @@ selector when its symbol changes. Cells with the :SKIP diff option are never lis
          (len (min (length prev-cells) (length next-cells)))
          (pos 0)
          (changes '()))
+    (declare (type simple-vector prev-cells next-cells)
+             (type (integer 0 65535) width)
+             (type fixnum len pos)
+             (optimize (speed 1) (safety 1)))
     (flet ((emit (index)
+             (declare (type fixnum index))
              (multiple-value-bind (row column) (floor index width)
                (push (list (+ column (rect-x area)) (+ row (rect-y area)) (svref next-cells index))
                      changes)))
            (trailing (index end force)
              ;; Emit the cells of NEXT from INDEX up to END that the main loop must not look at.
              ;; Returns where the main loop resumes.
+             (declare (type fixnum index end))
              (loop while (< index end)
                    do (let* ((j index)
                              (cell (svref next-cells j)))
@@ -59,8 +66,8 @@ selector when its symbol changes. Cells with the :SKIP diff option are never lis
                         (setf end (min len (max end index)))
                         (when (and (not (cell-skipped-p cell))
                                    (or force
-                                       (string/= (cell-symbol (svref prev-cells j))
-                                                 (cell-symbol cell))))
+                                       (not (symbols= (cell-symbol (svref prev-cells j))
+                                                      (cell-symbol cell)))))
                           (multiple-value-bind (row column) (floor j width)
                             (push (list (+ column (rect-x area)) (+ row (rect-y area)) cell)
                                   changes)))))
@@ -70,37 +77,64 @@ selector when its symbol changes. Cells with the :SKIP diff option are never lis
                       (current (svref next-cells i))
                       (previous (svref prev-cells i))
                       (option (cell-diff-option current)))
+                 (declare (type fixnum i) (type cell current previous))
                  (incf pos)
                  (cond
-                   ((cell-skipped-p current))
+                   ((eq option :none)
+                    ;; the common case: draw the cell if it changed, unless it is skipped
+                    (unless (cell-skip current)
+                      (let ((cell-width (cell-width current)))
+                        (declare (type fixnum cell-width))
+                        (if (cell= current previous)
+                            ;; equal cells still have to account for the columns they cover
+                            (when (> cell-width 1)
+                              (incf pos (1- cell-width)))
+                            (let ((previous-width (cell-width previous))
+                                  (trailing-end nil)
+                                  (force nil))
+                              (declare (type fixnum previous-width))
+                              (cond
+                                ((and (> cell-width 1) (cell-contains-vs16-p current))
+                                 ;; some terminals do not clear the second column of an emoji
+                                 ;; presentation sequence
+                                 (setf trailing-end (min (+ i cell-width) len)))
+                                ((> cell-width 1)
+                                 (incf pos (1- cell-width)))
+                                ((and (> previous-width cell-width)
+                                      (or (not (eq (cell-bg previous) :reset))
+                                          (logtest (cell-modifier previous)
+                                                   *modifiers-visible-on-blank*)))
+                                 ;; the style of the wide character it replaces was drawn on
+                                 ;; its trailing columns
+                                 (setf trailing-end (min (+ i previous-width) len)
+                                       force t)))
+                              (emit i)
+                              (when trailing-end
+                                (setf pos (trailing (1+ i) trailing-end force))))))))
+                   ((eq option :skip))
                    ((consp option)
-                    (incf pos (1- (second option)))
+                    (incf pos (1- (the fixnum (second option))))
                     (unless (cell= current previous)
                       (emit i)))
                    (t
-                    (let ((cell-width (cell-width current)))
-                      (if (and (eq option :none) (cell= current previous))
-                          ;; equal cells still have to account for the columns they cover
-                          (incf pos (max 0 (1- cell-width)))
-                          (let ((previous-width (cell-width previous))
-                                (trailing-end nil)
-                                (force nil))
-                            (cond
-                              ((and (> cell-width 1) (cell-contains-vs16-p current))
-                               ;; some terminals do not clear the second column of an emoji
-                               ;; presentation sequence
-                               (setf trailing-end (min (+ i cell-width) len)))
-                              ((> cell-width 1)
-                               (incf pos (1- cell-width)))
-                              ((and (> previous-width cell-width)
-                                    (or (not (eq (cell-bg previous) :reset))
-                                        (logtest (cell-modifier previous)
-                                                 *modifiers-visible-on-blank*)))
-                               ;; the style of the wide character it replaces was drawn on
-                               ;; its trailing columns
-                               (setf trailing-end (min (+ i previous-width) len)
-                                     force t)))
-                            (emit i)
-                            (when trailing-end
-                              (setf pos (trailing (1+ i) trailing-end force)))))))))))
+                    ;; :ALWAYS-UPDATE
+                    (let ((cell-width (cell-width current))
+                          (previous-width (cell-width previous))
+                          (trailing-end nil)
+                          (force nil))
+                      (declare (type fixnum cell-width previous-width))
+                      (cond
+                        ((and (> cell-width 1) (cell-contains-vs16-p current))
+                         (setf trailing-end (min (+ i cell-width) len)))
+                        ((> cell-width 1)
+                         (incf pos (1- cell-width)))
+                        ((and (> previous-width cell-width)
+                              (or (not (eq (cell-bg previous) :reset))
+                                  (logtest (cell-modifier previous)
+                                           *modifiers-visible-on-blank*)))
+                         (setf trailing-end (min (+ i previous-width) len)
+                               force t)))
+                      (emit i)
+                      (when trailing-end
+                        (setf pos (trailing (1+ i) trailing-end force)))))))))
     (nreverse changes)))
