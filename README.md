@@ -33,6 +33,7 @@ The reference version is **Ratatui v0.30.2** (`ratatui-core` 0.1.2, `ratatui-wid
 | [From Ratatui to TUILISP](docs/from-ratatui.md) | The mapping of types and functions, idiom differences, what is not ported |
 | [Developing from the REPL](docs/repl-development.md) | Running an application in a thread, hot reloading, errors, inspection |
 | [API policy](docs/api-policy.md) | Public API, versioning, deprecation, naming conventions, the portability rule |
+| [Performance](docs/performance.md) | Benchmarks of the rendering pipeline, where the time went, what was changed and what limits remain |
 | [Ratatui study notes](docs/ratatui-notes.md) | The porting decisions, phase by phase |
 | [Roadmap](PHASES.md) | The phases and what is done |
 
