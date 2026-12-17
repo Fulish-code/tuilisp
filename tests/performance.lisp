@@ -388,3 +388,24 @@
     ;; nothing to write, nothing to signal
     (finishes (buffer-set-stringn buffer 0 5 "" 4 nil))
     (finishes (buffer-set-stringn buffer 4 5 "ab" 4 nil))))
+
+;;; The shortcuts keep the checks that matter
+
+(test cell-reset-and-cell-set-style-still-check-their-argument
+  (signals type-error (cell-reset 5))
+  (signals type-error (cell-set-style nil :red))
+  (let ((cell (cell "x")))
+    (cell-set-style cell (style :fg :red :bg (rgb 1 2 3) :underline-color (indexed 9)
+                                :add-modifier :bold))
+    (is (eq :red (cell-fg cell)))
+    (is (equalp (rgb 1 2 3) (cell-bg cell)))
+    (is (equalp (indexed 9) (cell-underline-color cell)))
+    (cell-reset cell)
+    (is (cell= cell (cell)))))
+
+(test cell-width-and-string-cell-width-of-short-strings
+  (is (= 1 (tuilisp::string-cell-width "a")))
+  (is (= 1 (tuilisp::string-cell-width (code-string 7))))
+  (is (= 2 (tuilisp::string-cell-width (code-string #x4E16))))
+  (is (= 2 (cell-width (cell (code-string #x4E16)))))
+  (is (= 3 (cell-width (cell-set-diff-option (cell "a") '(:forced-width 3))))))
