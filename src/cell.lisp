@@ -16,14 +16,18 @@
 them no width, but terminals draw each one in a column of its own."
   (count-if (lambda (char) (member (char-code char) '(#xFF9E #xFF9F))) string))
 
+(defun string-cell-width-slow (string)
+  (sat+ (ldb (byte 16 0) (string-width string))
+        (count-halfwidth-sound-marks string)))
+
+(declaim (inline string-cell-width))
 (defun string-cell-width (string)
   "The number of terminal columns STRING takes in a buffer: STRING-WIDTH plus one column for
 each halfwidth dakuten and handakuten. A single ASCII character always counts as one column,
 control characters included. Ratatui's CellWidth for str."
   (if (and (= (length string) 1) (< (char-code (char string 0)) 128))
       1
-      (sat+ (ldb (byte 16 0) (string-width string))
-            (count-halfwidth-sound-marks string))))
+      (string-cell-width-slow string)))
 
 ;;; Cell
 
@@ -152,6 +156,7 @@ the ones of the cell, and modifiers are added or removed. Returns CELL."
           (cell-skip cell) nil))
   cell)
 
+(declaim (inline cell-width))
 (defun cell-width (cell)
   "The number of columns CELL takes: its forced width if it has one, else the width of its
 symbol (see STRING-CELL-WIDTH)."
