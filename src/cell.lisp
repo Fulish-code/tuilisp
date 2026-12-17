@@ -102,13 +102,21 @@ Cell::merge_symbol."
 (defun cell-set-style (cell style)
   "Apply STYLE (a style designator) to CELL as PATCH-STYLE does: colors that are set replace
 the ones of the cell, and modifiers are added or removed. Returns CELL."
+  (check-type cell cell)
   (let ((style (ensure-style style)))
-    (when (style-fg style)
-      (setf (cell-fg cell) (style-fg style)))
-    (when (style-bg style)
-      (setf (cell-bg cell) (style-bg style)))
-    (when (style-underline-color style)
-      (setf (cell-underline-color cell) (style-underline-color style)))
+    (declare (type style style))
+    ;; The colors of a style are colors already, so storing them does not need the check of the
+    ;; type of the slots, which is a call of COLOR-P for every one.
+    (locally (declare (optimize (safety 0)))
+      (let ((fg (style-fg style))
+            (bg (style-bg style))
+            (underline-color (style-underline-color style)))
+        (when fg
+          (setf (cell-fg cell) fg))
+        (when bg
+          (setf (cell-bg cell) bg))
+        (when underline-color
+          (setf (cell-underline-color cell) underline-color))))
     (setf (cell-modifier cell)
           (logandc2 (logior (cell-modifier cell) (style-add-modifier style))
                     (style-sub-modifier style)))
@@ -131,13 +139,17 @@ the ones of the cell, and modifiers are added or removed. Returns CELL."
 
 (defun cell-reset (cell)
   "Turn CELL back into an empty cell. Returns CELL."
-  (setf (cell-raw-symbol cell) nil
-        (cell-fg cell) :reset
-        (cell-bg cell) :reset
-        (cell-underline-color cell) :reset
-        (cell-modifier cell) 0
-        (cell-diff-option cell) :none
-        (cell-skip cell) nil)
+  (check-type cell cell)
+  ;; Every value stored here is a constant that fits its slot, so the checks of the slot types,
+  ;; which are calls of COLOR-P, are left out: the buffers of a terminal are reset on each frame.
+  (locally (declare (optimize (safety 0)))
+    (setf (cell-raw-symbol cell) nil
+          (cell-fg cell) :reset
+          (cell-bg cell) :reset
+          (cell-underline-color cell) :reset
+          (cell-modifier cell) 0
+          (cell-diff-option cell) :none
+          (cell-skip cell) nil))
   cell)
 
 (defun cell-width (cell)
