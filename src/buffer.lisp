@@ -77,9 +77,20 @@ wide as the widest line. Ratatui's Buffer::with_lines."
 
 (defun buffer-index-or-nil (buffer x y)
   (let ((area (buffer-area buffer)))
-    (when (and (<= (rect-x area) x) (< x (rect-right area))
-               (<= (rect-y area) y) (< y (rect-bottom area)))
-      (+ (* (- y (rect-y area)) (rect-width area)) (- x (rect-x area))))))
+    (if (and (typep x 'fixnum) (typep y 'fixnum))
+        ;; the common case, with types the compiler knows: the coordinates of a rect are
+        ;; 16-bit and so is its size
+        (let ((left (rect-x area))
+              (top (rect-y area))
+              (width (rect-width area))
+              (height (rect-height area)))
+          (declare (type fixnum x y) (type (unsigned-byte 16) left top width height))
+          (when (and (<= left x) (< x (+ left width))
+                     (<= top y) (< y (+ top height)))
+            (+ (* (- y top) width) (- x left))))
+        (when (and (<= (rect-x area) x) (< x (rect-right area))
+                   (<= (rect-y area) y) (< y (rect-bottom area)))
+          (+ (* (- y (rect-y area)) (rect-width area)) (- x (rect-x area)))))))
 
 (defun buffer-index-of (buffer x y)
   "The index in the content of BUFFER of the cell at the global coordinates X and Y. Signals
@@ -199,9 +210,12 @@ columns. Returns the position after the last cell written, as two values."
   "Apply STYLE (a style designator) to every cell of BUFFER inside AREA."
   (let ((area (rect-intersection (buffer-area buffer) area))
         (style (ensure-style style)))
-    (loop for y from (rect-top area) below (rect-bottom area)
-          do (loop for x from (rect-left area) below (rect-right area)
-                   do (cell-set-style (buffer-ref buffer x y) style)))))
+    (unless (rect-empty-p area)
+      (let ((cells (buffer-content buffer)))
+        (loop for y from (rect-top area) below (rect-bottom area)
+              do (let ((index (buffer-index-of buffer (rect-left area) y)))
+                   (dotimes (i (rect-width area))
+                     (cell-set-style (svref cells (+ index i)) style))))))))
 
 ;;; Changing the whole buffer
 
