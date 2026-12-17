@@ -323,3 +323,68 @@
     (is (string= (reference-ansi-output updates)
                  (let ((*print-base* 16) (*print-radix* t) (*print-pretty* t))
                    (ansi-draw-output updates))))))
+
+;;; Writing strings into a buffer
+
+(defun reference-set-stringn (buffer x y string max-width style)
+  "BUFFER-SET-STRINGN as it was before ASCII strings took a shortcut."
+  (let ((remaining (min (tuilisp::sat- (rect-right (buffer-area buffer)) x) max-width tuilisp::+u16-max+))
+        (style (ensure-style style)))
+    (dolist (symbol (string-graphemes string))
+      (unless (find-if #'tuilisp::rust-control-char-p symbol)
+        (let ((width (tuilisp::string-cell-width symbol)))
+          (when (plusp width)
+            (when (< remaining width)
+              (return))
+            (decf remaining width)
+            (cell-set-style (cell-set-symbol (buffer-ref buffer x y) symbol) style)
+            (let ((next (+ x width)))
+              (incf x)
+              (loop while (< x next)
+                    do (cell-reset (buffer-ref buffer x y))
+                       (incf x)))))))
+    (values x y)))
+
+(defun random-string (random)
+  (let ((pieces (vector "a" "b" "Z" " " "~" "0" "hello" (code-string 9) (code-string 10)
+                        (code-string 127) (code-string #x4E16) (code-string #x1F600)
+                        (code-string #x65 #x301) (code-string #x2764 #xFE0F) (code-string #xFF9E)
+                        (code-string #x200B) (code-string #xE9))))
+    (apply #'concatenate 'string
+           (loop repeat (funcall random 12) collect (pick random pieces)))))
+
+(test optimized-set-stringn-equals-the-reference
+  (let ((random (make-pseudo-random 4242))
+        (styles (vector nil :red (style :fg (rgb 1 2 3) :bg :blue :add-modifier :bold)
+                        (style :sub-modifier :bold))))
+    (dotimes (i 3000)
+      (let* ((width (1+ (funcall random 20)))
+             (height (1+ (funcall random 3)))
+             (expected (random-buffer random width height))
+             (actual (copy-buffer expected))
+             (string (random-string random))
+             (x (funcall random (+ width 2)))
+             (y (funcall random height))
+             (max-width (funcall random 30))
+             (style (pick random styles)))
+        (is (equal (multiple-value-list (reference-set-stringn expected x y string max-width style))
+                   (multiple-value-list (buffer-set-stringn actual x y string max-width style))))
+        (is (buffer= expected actual)
+            "different buffers for ~S at ~D,~D:~%~A~%~A" string x y
+            (buffer-debug-string expected) (buffer-debug-string actual))))))
+
+(test set-stringn-takes-strings-that-are-not-simple
+  (let ((fancy (make-array 3 :element-type 'character :adjustable t :fill-pointer 3
+                             :initial-contents "abc"))
+        (base (coerce "xyz" 'simple-base-string))
+        (buffer (buffer (rect 0 0 6 1))))
+    (buffer-set-stringn buffer 0 0 fancy 6 nil)
+    (buffer-set-stringn buffer 3 0 base 6 nil)
+    (is (equal '("abcxyz") (buffer-row-strings buffer)))))
+
+(test set-stringn-outside-of-the-buffer-still-signals-an-error
+  (let ((buffer (buffer (rect 0 0 4 2))))
+    (signals buffer-index-error (buffer-set-stringn buffer 0 5 "ab" 4 nil))
+    ;; nothing to write, nothing to signal
+    (finishes (buffer-set-stringn buffer 0 5 "" 4 nil))
+    (finishes (buffer-set-stringn buffer 4 5 "ab" 4 nil))))
