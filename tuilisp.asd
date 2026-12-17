@@ -119,6 +119,7 @@
                (:file "test-backend")
                (:file "ansi")
                (:file "terminal")
+               (:file "performance")
                (:file "conditions")
                (:file "event")
                (:file "input-parser")
