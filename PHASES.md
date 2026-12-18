@@ -292,8 +292,12 @@ code and are checked against their plain versions by randomized tests (`tests/pe
 the 16.7 ms of 60 fps; the numbers, the profiles, what was dropped and what limits remain (the speed
 of the console, the list protocol of `backend-draw`) are in `docs/performance.md`. CCL was run once;
 ECL and Mezzano were not benchmarked. Still pending: the portability runs (CI on CCL and ECL, the suite on
-Mezzano), the gallery of ported examples, the API review of the names, and publication on Quicklisp
-and ocicl.
+Mezzano), the API review of the names, and publication on Quicklisp and ocicl. The example gallery is
+written: ten examples ported from Ratatui (popup, gauges, table, scrollbar, chart, canvas, flex, demo,
+calendar, inline) in `examples/gallery/` with an index (`examples/gallery/README.md`), each loaded and driven
+headlessly on the test backend by `tests/gallery.lisp` (in the tests of `tuilisp-app`). Their live
+terminal behaviour was not looked at on a real terminal or a pseudo-terminal, only as cells of the test
+backend, on SBCL.
 
 **Done when:** version 1.0.0 is tagged and published.
 

@@ -35,6 +35,7 @@ The reference version is **Ratatui v0.30.2** (`ratatui-core` 0.1.2, `ratatui-wid
 | [API policy](docs/api-policy.md) | Public API, versioning, deprecation, naming conventions, the portability rule |
 | [Performance](docs/performance.md) | Benchmarks of the rendering pipeline, where the time went, what was changed and what limits remain |
 | [Ratatui study notes](docs/ratatui-notes.md) | The porting decisions, phase by phase |
+| [Example gallery](examples/gallery/README.md) | Ten examples ported from Ratatui (popup, gauges, table, chart, canvas, flex, demo, calendar, inline, scrollbar), each runnable with one command |
 | [Roadmap](PHASES.md) | The phases and what is done |
 
 ## Requirements
@@ -145,7 +146,7 @@ inside Mezzano with `tools/mezzano/run-mezzano-tests.lisp` (see `tools/mezzano/m
 | `ansi/`, `tuilisp-ansi.asd` | Real-terminal backend (Unix and Windows) |
 | `mezzano/`, `tuilisp-mezzano.asd` | Native Mezzano backend |
 | `app/`, `tuilisp-app.asd` | Application loop in a thread, message queue, hot reloading, inspection |
-| `examples/` | Runnable examples |
+| `examples/` | Runnable examples; `examples/gallery/` has the ports of the Ratatui examples |
 | `tools/mezzano/` | Scripts to run and test TUILISP in Mezzano under QEMU |
 | `tools/pty/` | Checks on a Linux pseudo-terminal: the input parser and a running application |
 | `tests/` | FiveAM test suite |
