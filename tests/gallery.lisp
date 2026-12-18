@@ -176,3 +176,77 @@
       (is (wait-until-stopped app))
       (is (null (app-errors app))))))
 
+;;; chart
+
+(test gallery-chart
+  (is (null (load-gallery "chart")))
+  (let ((points (funcall (gallery-symbol "TUILISP-GALLERY-CHART" "SIGNAL-POINTS") 5 3 0.5d0 1 2)))
+    (is (= 3 (length points)))
+    (is (= 2.5d0 (first (first points))))
+    (is (< (abs (- (second (first points)) (* 2 (sin 2.5d0)))) 1d-9)))
+  (with-test-app (app (gallery-symbol "TUILISP-GALLERY-CHART" "CHARTS") :width 90 :height 26 :refresh nil)
+    (app-redraw app :wait t)
+    (is (screen-contains app "Bar chart"))
+    (is (screen-contains app "Line chart"))
+    (is (screen-contains app "Line from only 2 points"))
+    (is (screen-contains app "X Axis"))
+    (is (screen-contains app "Animated"))
+    ;; Pause, then count ticks ourselves: the window of the x axis starts at the tick.
+    (send-keys app #\space)
+    (is (screen-contains app "Animated (paused)"))
+    (let ((start (gallery-slot app "TUILISP-GALLERY-CHART" "TICK")))
+      (send-messages app (make-list 3 :initial-element :tick))
+      (is (= (+ start 3) (gallery-slot app "TUILISP-GALLERY-CHART" "TICK")))
+      (is (screen-contains app (format nil "~D" (+ start 3))))
+      (is (screen-contains app (format nil "~D" (+ start 23)))))
+    (send-keys app #\q)
+    (is (wait-until-stopped app))
+    (is (null (app-errors app)))))
+
+;;; canvas
+
+(defun count-marks (app first-row last-row first-column last-column)
+  "The cells of the screen of APP in the box that are not blank."
+  (loop for line in (subseq (app-screen app) first-row (1+ last-row))
+        sum (count-if-not (lambda (character) (char= character #\Space))
+                          (subseq line first-column (1+ last-column)))))
+
+(test gallery-canvas
+  (is (null (load-gallery "canvas")))
+  (with-test-app (app (gallery-symbol "TUILISP-GALLERY-CANVAS" "CANVASES") :width 80 :height 28 :refresh nil :mouse t)
+    (app-redraw app :wait t)
+    (let ((package "TUILISP-GALLERY-CANVAS"))
+      (is (screen-contains app "Canvas Example"))
+      (is (screen-contains app "<q> Quit | <enter> Change Marker | <hjkl> Move"))
+      (is (screen-contains app "Draw here"))
+      (is (screen-contains app "Pong"))
+      (is (screen-contains app "World"))
+      (is (screen-contains app "Rects"))
+      (is (screen-contains app "You are here"))
+      ;; The label moves with the keys: three columns of the world are about one cell.
+      (let ((before (first (screen-position app "You are here"))))
+        (send-keys app #\l #\l #\l #\l #\l #\l #\l #\l #\l #\l #\l #\l #\l #\l #\l #\l #\l #\l #\l #\l)
+        (is (= 20 (gallery-slot app package "X")))
+        (is (> (first (screen-position app "You are here")) before)))
+      (send-keys app #\j #\j)
+      (is (= 2 (gallery-slot app package "Y")))
+      ;; Dragging the mouse over the sheet leaves marks in it, and the marker can be changed.
+      (let ((empty (count-marks app 3 11 1 38)))
+        (send-messages app (append (list (mouse-event :down :left 5 8))
+                                   (loop for column from 5 to 20
+                                         collect (mouse-event :drag :left column 8))
+                                   (list (mouse-event :up :left 20 8))))
+        (is (> (count-marks app 3 11 1 38) empty)))
+      (is (eq :dot (gallery-slot app package "MARKER")))
+      (send-keys app :enter)
+      (is (eq :braille (gallery-slot app package "MARKER")))
+      (send-messages app (make-list 8 :initial-element (key :enter)))
+      (is (eq :dot (gallery-slot app package "MARKER")))
+      ;; The ball moves on its own ticks.
+      (let ((ball (gallery-slot app package "BALL-X")))
+        (send-messages app (make-list 5 :initial-element :tick))
+        (is (/= ball (gallery-slot app package "BALL-X"))))
+      (send-keys app #\q)
+      (is (wait-until-stopped app))
+      (is (null (app-errors app))))))
+
