@@ -108,3 +108,71 @@
     (is (wait-until-stopped app))
     (is (null (app-errors app)))))
 
+;;; table
+
+(test gallery-table
+  (is (null (load-gallery "table")))
+  (with-test-app (app (gallery-symbol "TUILISP-GALLERY-TABLE" "PEOPLE-TABLE") :width 100 :height 24 :refresh nil)
+    (app-redraw app :wait t)
+    (let ((package "TUILISP-GALLERY-TABLE"))
+      (is (screen-contains app "Name"))
+      (is (screen-contains app "Ada Lovelace"))
+      (is (screen-contains app "ada@analytical.example"))
+      (is (screen-contains app "(Esc) quit"))
+      ;; The selected row is marked with the bar symbol on its two middle lines.
+      (is (screen-contains app " █ "))
+      (is (= 0 (table-state-selected (gallery-slot app package "TABLE-STATE"))))
+      (send-keys app #\j :down)
+      (is (= 2 (table-state-selected (gallery-slot app package "TABLE-STATE"))))
+      (is (= 8 (scrollbar-state-position (gallery-slot app package "SCROLL-STATE"))))
+      (is (screen-contains app "Barbara Liskov"))
+      (send-keys app #\k)
+      (is (= 1 (table-state-selected (gallery-slot app package "TABLE-STATE"))))
+      (send-keys app :right)
+      (is (eql 0 (table-state-selected-column (gallery-slot app package "TABLE-STATE"))))
+      (send-keys app #\l)
+      (is (eql 1 (table-state-selected-column (gallery-slot app package "TABLE-STATE"))))
+      ;; Up from the first row wraps to the last one.
+      (send-keys app #\k #\k)
+      (is (= 19 (table-state-selected (gallery-slot app package "TABLE-STATE"))))
+      (is (screen-contains app "Tim Berners-Lee"))
+      ;; Shift+Right changes the palette: the border of the footer changes color.
+      (let ((before (cell-fg (screen-cell app 0 21))))
+        (app-send app (key :right :shift) :wait t)
+        (is (not (equalp before (cell-fg (screen-cell app 0 21)))))
+        (is (equalp (tailwind :emerald 400) (cell-fg (screen-cell app 0 21)))))
+      (send-keys app :escape)
+      (is (wait-until-stopped app))
+      (is (null (app-errors app))))))
+
+;;; scrollbar
+
+(test gallery-scrollbar
+  (is (null (load-gallery "scrollbar")))
+  (with-test-app (app (gallery-symbol "TUILISP-GALLERY-SCROLLBAR" "SCROLLBARS") :width 70 :height 28 :refresh nil)
+    (app-redraw app :wait t)
+    (let ((package "TUILISP-GALLERY-SCROLLBAR"))
+      (is (screen-contains app "Use h j k l or the arrow keys to scroll"))
+      (is (screen-contains app "Vertical scrollbar with arrows"))
+      (is (screen-contains app "Horizontal scrollbar with only begin arrow"))
+      (is (screen-contains app "↑"))
+      (is (screen-contains app "↓"))
+      (is (screen-contains app "This is a line"))
+      ;; Scroll down three lines: the red and gray lines are gone from the top of the panel.
+      (send-keys app #\j #\j :down)
+      (is (= 3 (scrollbar-state-position (gallery-slot app package "VERTICAL"))))
+      (is (screen-contains app "This is a longer line"))
+      (send-keys app #\k)
+      (is (= 2 (scrollbar-state-position (gallery-slot app package "VERTICAL"))))
+      (send-keys app #\k #\k #\k)
+      (is (= 0 (scrollbar-state-position (gallery-slot app package "VERTICAL"))))
+      ;; Scroll sideways: the text of every panel moves three columns to the left.
+      (send-keys app #\l #\l :right)
+      (is (= 3 (scrollbar-state-position (gallery-slot app package "HORIZONTAL"))))
+      (is (screen-contains app "│s is a line"))
+      (send-keys app #\h #\h #\h #\h)
+      (is (= 0 (scrollbar-state-position (gallery-slot app package "HORIZONTAL"))))
+      (send-keys app #\q)
+      (is (wait-until-stopped app))
+      (is (null (app-errors app))))))
+
