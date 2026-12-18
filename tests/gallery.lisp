@@ -341,3 +341,102 @@
       (is (wait-until-stopped app))
       (is (null (app-errors app))))))
 
+;;; calendar
+
+(test gallery-calendar-moves-by-months
+  (is (null (load-gallery "calendar")))
+  (let ((shift (gallery-symbol "TUILISP-GALLERY-CALENDAR" "SHIFT-MONTH")))
+    (is (date= (date 2026 2 28) (funcall shift (date 2026 1 31) 1)))
+    (is (date= (date 2027 1 15) (funcall shift (date 2026 12 15) 1)))
+    (is (date= (date 2025 12 31) (funcall shift (date 2026 1 31) -1)))
+    (is (date= (date 2024 2 29) (funcall shift (date 2024 3 31) -1)))))
+
+(defun cells-where (app predicate)
+  "The symbols of the cells of the buffer of APP that PREDICATE accepts, in reading order."
+  (let ((buffer (test-backend-buffer (app-backend app)))
+        (symbols '()))
+    (do-rect-positions ((column row) (buffer-area buffer))
+      (let ((cell (buffer-ref buffer column row)))
+        (when (funcall predicate cell) (push (cell-symbol cell) symbols))))
+    (nreverse symbols)))
+
+(test gallery-calendar
+  (load-gallery "calendar")
+  (let ((state (funcall (gallery-symbol "TUILISP-GALLERY-CALENDAR" "MAKE-CALENDAR-EXPLORER")
+                        :selected (date 2026 3 15))))
+    (with-test-app (app state :width 90 :height 30 :refresh nil)
+      (app-redraw app :wait t)
+      (let ((package "TUILISP-GALLERY-CALENDAR"))
+        (is (screen-contains app "Calendar Example"))
+        (is (screen-contains app "Current date: 2026-03-15 | Current style: Default"))
+        (is (screen-contains app "January 2026"))
+        (is (screen-contains app "December 2026"))
+        (is (not (screen-contains app "Su Mo")))
+        ;; The selected day is drawn white on red, the only cells of that color.
+        (flet ((selected-cells ()
+                 (cells-where app (lambda (cell)
+                                    (and (eq :red (cell-bg cell)) (eq :white (cell-fg cell)))))))
+          (is (equal '("1" "5") (selected-cells)))
+          (send-keys app #\l)
+          (is (screen-contains app "Current date: 2026-03-16"))
+          (is (equal '("1" "6") (selected-cells)))
+          (send-keys app #\j)
+          (is (screen-contains app "Current date: 2026-03-23"))
+          (send-keys app :up :up :left)
+          (is (screen-contains app "Current date: 2026-03-08"))
+          (send-keys app #\n)
+          (is (screen-contains app "Current date: 2026-04-08"))
+          (send-keys app #\p #\p)
+          (is (screen-contains app "Current date: 2026-02-08")))
+        ;; The styles cycle through the weekday header and back.
+        (send-keys app #\s)
+        (is (screen-contains app "Current style: Show Surrounding"))
+        (send-keys app #\s)
+        (is (screen-contains app "Current style: Show Weekdays Header"))
+        (is (screen-contains app "Su Mo Tu We Th Fr Sa"))
+        (send-keys app #\s #\s #\s #\s)
+        (is (screen-contains app "Current style: Default"))
+        (is (= 0 (gallery-slot app package "STYLE-INDEX")))
+        (send-keys app #\q)
+        (is (wait-until-stopped app))
+        (is (null (app-errors app)))))))
+
+;;; inline
+
+(test gallery-inline
+  (is (null (load-gallery "inline")))
+  (let* ((backend (make-recording-backend 40 14))
+         (app (start-app (gallery-symbol "TUILISP-GALLERY-INLINE" "DOWNLOADS")
+                         :backend backend :viewport '(:inline 8) :refresh nil :poll 0.01)))
+    (unwind-protect
+         (progn
+           (app-redraw app :wait t)
+           (is (screen-contains app "Downloads:"))
+           (is (screen-contains app "Download  1"))
+           (is (screen-contains app "Download  4"))
+           (is (not (screen-contains app "Download  5")))
+           ;; Every message is a step of every worker; the app ends when the last download is done.
+           (loop repeat 400
+                 while (app-running-p app)
+                 do (app-send app :tick))
+           (is (wait-until-stopped app))
+           (let ((printed (append (test-backend-scrollback-lines backend)
+                                  (test-backend-lines backend))))
+             (loop for id from 1 to 10
+                   do (is (some (lambda (line) (search (format nil "Finished download ~D " id) line))
+                                printed)
+                          "download ~D was not printed above the viewport" id)))
+           (is (null (app-errors app))))
+      (stop-app app :force t))))
+
+(test gallery-inline-quits-on-q
+  (load-gallery "inline")
+  (let* ((backend (make-recording-backend 40 14))
+         (app (start-app (gallery-symbol "TUILISP-GALLERY-INLINE" "DOWNLOADS")
+                         :backend backend :viewport '(:inline 8) :refresh nil :poll 0.01)))
+    (unwind-protect
+         (progn
+           (app-send app (key #\q) :wait t)
+           (is (wait-until-stopped app))
+           (is (null (app-errors app))))
+      (stop-app app :force t))))
