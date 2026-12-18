@@ -250,3 +250,94 @@
       (is (wait-until-stopped app))
       (is (null (app-errors app))))))
 
+;;; flex
+
+(test gallery-flex-widths-are-ratatuis
+  (is (null (load-gallery "flex")))
+  (let ((widths (gallery-symbol "TUILISP-GALLERY-FLEX" "EXAMPLE-WIDTHS")))
+    ;; Legacy gives the excess to the last constraint, Start leaves it empty.
+    (is (equal '(20 20 60) (funcall widths '((:length 20) (:length 20) (:percentage 20)) :legacy 0 100)))
+    (is (equal '(20 20 20) (funcall widths '((:length 20) (:length 20) (:percentage 20)) :start 0 100)))
+    (is (equal '(30 60) (funcall widths '((:fill 1) (:fill 2)) :start 0 90)))
+    (is (equal '(10 10) (funcall widths '((:length 10) (:length 10)) :space-between 4 100)))))
+
+(test gallery-flex
+  (load-gallery "flex")
+  (with-test-app (app (gallery-symbol "TUILISP-GALLERY-FLEX" "FLEX-EXPLORER") :width 100 :height 30 :refresh nil)
+    (app-redraw app :wait t)
+    (let ((package "TUILISP-GALLERY-FLEX"))
+      (is (screen-contains app "Flex Layouts, spacing 0"))
+      (is (screen-contains app "Legacy"))
+      (is (screen-contains app "Space Between"))
+      (is (screen-contains app "Min(u16) takes any excess space always"))
+      (is (screen-contains app "Min(10)"))
+      ;; Legacy stretches the last block of the fifth example over the rest of the row.
+      (let* ((row (second (screen-position app "In Legacy, the last constraint")))
+             (boxes (nth (+ row 2) (app-screen app))))
+        (is (search "Percentage(20)" boxes))
+        (is (char= #\│ (char boxes 99))))
+      (send-keys app :right)
+      (is (= 1 (gallery-slot app package "TAB")))
+      (send-keys app #\+ #\+)
+      (is (screen-contains app "Flex Layouts, spacing 2"))
+      (send-keys app #\-)
+      (is (screen-contains app "Flex Layouts, spacing 1"))
+      ;; Under Start the blocks keep their lengths and the rest of the row is empty.
+      (let* ((row (second (screen-position app "In Legacy, the last constraint")))
+             (boxes (nth (+ row 2) (app-screen app))))
+        (is (search "Length(20)" boxes))
+        (is (search "Percentage(20)" boxes))
+        (is (string= "" (string-trim " " (subseq boxes 63)))))
+      (send-keys app :down :down)
+      (is (= 2 (gallery-slot app package "SCROLL")))
+      (is (not (screen-contains app "Min(u16) takes any excess space always")))
+      (is (screen-contains app "Here's all constraints in one line"))
+      (send-keys app :left :left)
+      (is (= 6 (gallery-slot app package "TAB")))
+      (send-keys app #\q)
+      (is (wait-until-stopped app))
+      (is (null (app-errors app))))))
+
+;;; demo
+
+(test gallery-demo
+  (is (null (load-gallery "demo")))
+  (with-test-app (app (gallery-symbol "TUILISP-GALLERY-DEMO" "DEMO") :width 80 :height 24 :refresh nil)
+    (app-redraw app :wait t)
+    (let ((package "TUILISP-GALLERY-DEMO"))
+      (is (screen-contains app "TUILISP Demo"))
+      (is (screen-contains app "Tab0"))
+      (is (screen-contains app "Gauge:"))
+      (is (screen-contains app "Sparkline:"))
+      (is (screen-contains app "LineGauge:"))
+      (is (screen-contains app "> Item1"))
+      (is (screen-contains app "Event2"))
+      (is (screen-contains app "Bar chart"))
+      ;; The enhanced graphics draw the line gauge with thick lines, and t turns them off.
+      (is (screen-contains app "━"))
+      (send-keys app #\t)
+      (is (not (screen-contains app "━")))
+      (send-keys app #\t)
+      (send-keys app #\j #\j)
+      (is (screen-contains app "> Item3"))
+      (is (= 2 (list-state-selected (gallery-slot app package "TASK-STATE"))))
+      ;; Second tab: the servers and the map.
+      (send-keys app :right)
+      (is (= 1 (gallery-slot app package "TAB")))
+      (is (screen-contains app "Servers"))
+      (is (screen-contains app "Asia-1"))
+      (is (screen-contains app "Failure"))
+      (is (screen-contains app "World"))
+      (is (screen-contains app "X"))
+      ;; Third tab: the table of colors.
+      (send-keys app :tab)
+      (is (screen-contains app "Colors"))
+      (is (screen-contains app "Light Cyan"))
+      (is (screen-contains app "Foreground"))
+      ;; And around to the first one again.
+      (send-keys app :tab)
+      (is (screen-contains app "Gauge:"))
+      (send-keys app #\q)
+      (is (wait-until-stopped app))
+      (is (null (app-errors app))))))
+
