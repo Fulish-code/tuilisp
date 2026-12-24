@@ -45,6 +45,11 @@ if it has none. Ratatui's Paragraph::new with its builder methods."
       (%paragraph block (ensure-style style) wrap text scroll-y scroll-x
                   (or alignment (text-alignment text) :left)))))
 
+(defun make-paragraph (text &rest keys &key block style wrap scroll alignment)
+  "The same as PARAGRAPH, under the MAKE- name that the other widget constructors have."
+  (declare (ignore block style wrap scroll alignment))
+  (apply #'paragraph text keys))
+
 (defun paragraph-scroll (paragraph)
   "The scroll offset of PARAGRAPH, as a list (VERTICAL HORIZONTAL)."
   (list (paragraph-scroll-y paragraph) (paragraph-scroll-x paragraph)))

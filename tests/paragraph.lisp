@@ -378,3 +378,7 @@
     (is (equal '(1 2) (paragraph-scroll same)))
     (is (null (paragraph-block (paragraph-with paragraph :block nil))))
     (is (null (paragraph-wrap (paragraph-with paragraph :wrap nil))))))
+
+(test make-paragraph-is-paragraph
+  (is (equalp (paragraph "a b" :wrap :trim :scroll '(1 0) :alignment :center)
+              (make-paragraph "a b" :wrap :trim :scroll '(1 0) :alignment :center))))

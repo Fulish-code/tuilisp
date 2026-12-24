@@ -35,6 +35,7 @@ An index or a count: a non-negative integer of at most 64 bits, as Rust's usize.
 ```
 
 Return the version of TUILISP as a string, as declared in tuilisp.asd.
+Return NIL where ASDF is not available (for example when the sources are loaded without it).
 
 ### Module `geometry`
 
@@ -5562,6 +5563,16 @@ its area.
 ### Module `paragraph`
 
 The paragraph widget: text with optional wrapping, scrolling, alignment and a block. Port of ratatui-widgets/src/paragraph.rs.
+
+#### `make-paragraph`
+
+*Function*
+
+```lisp
+(make-paragraph text &rest keys &key block style wrap scroll alignment)
+```
+
+The same as PARAGRAPH, under the MAKE- name that the other widget constructors have.
 
 #### `paragraph`
 
@@ -11281,7 +11292,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1131 entries.*
+*1132 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

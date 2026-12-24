@@ -80,7 +80,7 @@ against the exported symbols of `tuilisp` (1099 symbols at 0.10.0).
 |---|---|
 | Names are lowercase with hyphens; a type, its predicate, its accessors and its operations share a prefix | `rect`, `rect-p`, `rect-width`, `rect-inner` |
 | A value type that is small and immutable has a constructor with the type's name | `rect`, `pos`, `size`, `offset`, `span`, `line`, `style`, `buffer`, `cell`, `layout`, `rgb`, `indexed`, `key-event` |
-| Widgets and states have `make-` constructors with keyword arguments (43 of them) | `make-list-widget`, `make-table`, `make-gauge`, `make-list-state`. `paragraph` is the exception: it is a plain constructor with keywords, like the value types |
+| Widgets and states have `make-` constructors with keyword arguments (43 of them) | `make-list-widget`, `make-table`, `make-gauge`, `make-list-state`, `make-paragraph`. `paragraph` and `bordered-block` are short forms kept for layout code |
 | `TYPE-with` returns a copy with some parts replaced (the builder methods of Ratatui) | `block-with`, `paragraph-with`, `list-widget-with`, `layout-with`, `style-with` |
 | `copy-TYPE` is the copy of a mutable state | `copy-list-state`, `copy-table-state` |
 | `TYPE-p` is the predicate (names ending in `-p` are predicates, 96 of them, including ones such as `rect-empty-p`) | `rect-p`, `key-event-p` |

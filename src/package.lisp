@@ -170,7 +170,7 @@
    #:fill-widget #:fill-widget-p #:make-fill #:fill-with #:fill-symbol #:fill-style
 
    ;; paragraph
-   #:wrap #:paragraph #:paragraph-p #:paragraph-with #:paragraph-block #:paragraph-style
+   #:wrap #:paragraph #:make-paragraph #:paragraph-p #:paragraph-with #:paragraph-block #:paragraph-style
    #:paragraph-wrap #:paragraph-text #:paragraph-scroll #:paragraph-alignment
    #:paragraph-line-count #:paragraph-line-width
 
