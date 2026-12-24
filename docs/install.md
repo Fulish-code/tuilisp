@@ -138,6 +138,7 @@ so on Windows put the same forms in a file and pass it to `--load`, as the
 | `todo.lisp` | `tuilisp-app` | the to-do list of the [tutorial](tutorial.md) |
 | `data-widgets.lisp`, `data-widgets-idiomatic.lisp` | `tuilisp-ansi`, `tuilisp-app` | list, table, gauges, sparkline, bar chart |
 | `graphics.lisp` | `tuilisp-ansi` | chart, canvas with the world map, calendar |
+| `dashboard.lisp` | `tuilisp-app` | tabs, gauges, sparkline, chart, bar chart and table on one screen |
 | `panels.lisp` | `tuilisp-ansi` | scrolling and wrapping paragraphs |
 | `crash.lisp` | `tuilisp-ansi` | an error inside `with-ansi-terminal`: the console comes back |
 | `counter-mezzano.lisp`, `showcase-mezzano.lisp` | `tuilisp-mezzano` | the counter and a showcase in a Mezzano window |

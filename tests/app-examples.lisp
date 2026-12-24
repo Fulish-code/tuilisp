@@ -61,6 +61,26 @@
       (is (app-running-p app))
       (is (null (app-errors app))))))
 
+(test dashboard-example
+  (load-example "dashboard")
+  (let ((class (find-symbol "DASHBOARD" "TUILISP-DASHBOARD")))
+    (with-test-app (app class :width 100 :height 32 :refresh nil)
+      ;; Space stops the timer, so that only the keys below change the screen.
+      (app-send app (key #\space) :wait t)
+      (is (screen-contains app "Requests per second"))
+      (is (screen-contains app "Latency (ms)"))
+      (is (screen-contains app "Errors by day"))
+      (is (screen-contains app "metrics"))
+      (app-send app (key :right) :wait t)
+      (is (screen-contains app "api-gateway"))
+      (is (not (screen-contains app "Errors by day")))
+      (app-send app (key :right) :wait t)
+      (is (screen-contains app "Requests per second"))
+      (is (not (screen-contains app "api-gateway")))
+      (app-send app (key #\q) :wait t)
+      (is (wait-for (lambda () (not (app-running-p app)))))
+      (is (null (app-errors app))))))
+
 (test todo-example
   (load-example "todo")
   (let ((class (find-symbol "TODO" "TUILISP-TODO")))
