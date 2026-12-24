@@ -1,27 +1,75 @@
 # TUILISP
 
-Immediate-mode terminal user interfaces for Common Lisp, modelled on
-[Ratatui](https://ratatui.rs).
+**Terminal user interfaces for Common Lisp, modelled on [Ratatui](https://ratatui.rs): write the
+view, redefine it from the REPL while the program runs.**
 
-> **Status:** early development. Phases 1 to 10 of the [roadmap](PHASES.md) (geometry, styles,
-> Unicode widths, styled text, the cell buffer, backends, the terminal, input events, the layout
-> solver, the widgets up to the graphics widgets, and the idiomatic API with REPL development) are
-> done. You can draw styled cells on a terminal,
-> read keys, mouse and resize events, split areas with constraints, and render text, blocks
-> (borders, titles, padding, shadows), paragraphs (wrapping, scrolling, alignment), `clear` and
-> `fill`, lists, tables, tabs, scrollbars, gauges, sparklines and bar charts
-> (`examples/data-widgets.lisp`), and draw on a canvas (shapes, a world map), plot charts and show a
-> monthly calendar (`examples/graphics.lisp`). You can write an application as a state with `update`
-> and `view` methods, run it in its own thread and redefine its view from the REPL while it runs
-> (`examples/counter-idiomatic.lisp`, [docs/repl-development.md](docs/repl-development.md)).
+[![CI](https://github.com/Fulish-code/tuilisp/actions/workflows/ci.yml/badge.svg)](https://github.com/Fulish-code/tuilisp/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-TUILISP rebuilds Ratatui's design in Common Lisp: an immediate-mode renderer with a
-double buffer and diffing, a constraint-based layout system and a catalogue of composable
-widgets. It is not a line-by-line translation. Observable behaviour follows Ratatui (the
-same test cases should produce the same buffer), while the API is written as idiomatic
-Lisp: CLOS, generic functions, macros and REPL-driven development.
+<p align="center">
+  <img src="docs/images/dashboard.svg" width="824"
+       alt="A dashboard with tabs, three gauges, a sparkline, a line chart, a bar chart and a table of services">
+</p>
 
-The reference version is **Ratatui v0.30.2** (`ratatui-core` 0.1.2, `ratatui-widgets` 0.3.2).
+## Why TUILISP
+
+- **No dependencies in the core.** Portable ANSI Common Lisp; the terminal, threads and foreign calls
+  live in separate systems.
+- **Behaves like Ratatui.** Immediate-mode rendering with a double buffer and diffing, a
+  constraint-based layout solver and composable widgets. Its test cases are ported, and the API is
+  idiomatic Lisp: CLOS, macros and conditions.
+- **Hot reloading from the REPL.** Run the application in its own thread and redefine its view,
+  update or widgets while it runs.
+- **Tested on several Lisps.** CI runs the core tests on SBCL (Linux and Windows), CCL and ECL.
+- **Runs on [Mezzano](https://github.com/froggey/Mezzano)** too, with a native window backend (see
+  [what was verified](docs/install.md#implementations)).
+
+## Quick start
+
+You need [SBCL](https://www.sbcl.org) and [Quicklisp](https://www.quicklisp.org). Clone TUILISP into
+Quicklisp's local projects:
+
+```sh
+git clone https://github.com/Fulish-code/tuilisp ~/quicklisp/local-projects/tuilisp
+```
+
+Then start `sbcl` in a terminal and run the dashboard of the picture above (`q` quits):
+
+```lisp
+(ql:quickload "tuilisp-app")
+(load "~/quicklisp/local-projects/tuilisp/examples/dashboard.lisp")
+(tuilisp-dashboard:main)
+```
+
+To write your own, follow the [tutorial](docs/tutorial.md): from hello world to a to-do list.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><a href="examples/gallery/chart.lisp"><img src="docs/images/chart.svg" alt="Line charts and a bar chart"></a></td>
+    <td width="50%"><a href="examples/gallery/demo.lisp"><img src="docs/images/map.svg" alt="A table of servers beside a world map drawn in braille"></a></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="examples/gallery/table.lisp"><img src="docs/images/table.svg" alt="A table with multi-line rows, a selected cell and a scrollbar"></a></td>
+    <td width="50%"><a href="examples/gallery/calendar.lisp"><img src="docs/images/calendar.svg" alt="The twelve months of a year as calendars with highlighted days"></a></td>
+  </tr>
+</table>
+
+These pictures are not mock-ups: `scripts/screenshots.lisp` draws the examples on the test backend
+and writes each screen as SVG. More in the [example gallery](examples/gallery/README.md).
+
+## Status
+
+Version 0.10.0, before 1.0: the API may still change ([API policy](docs/api-policy.md)) and TUILISP is
+not in Quicklisp or ocicl yet. Geometry, styles, Unicode text, the buffer and terminal, input events,
+layout, the widgets (blocks, paragraphs, lists, tables, tabs, scrollbars, gauges, sparklines, bar
+charts, charts, canvas, calendar) and the application API are done; [PHASES.md](PHASES.md) has the
+roadmap and what is left.
+
+The reference version is **Ratatui v0.30.2** (`ratatui-core` 0.1.2, `ratatui-widgets` 0.3.2). It is not
+a line-by-line translation: observable behaviour follows Ratatui (the same test cases should produce
+the same buffer).
 
 ## Documentation
 
@@ -150,9 +198,13 @@ inside Mezzano with `tools/mezzano/run-mezzano-tests.lisp` (see `tools/mezzano/m
 | `tools/mezzano/` | Scripts to run and test TUILISP in Mezzano under QEMU |
 | `tools/pty/` | Checks on a Linux pseudo-terminal: the input parser and a running application |
 | `tests/` | FiveAM test suite |
-| `scripts/` | Command-line helpers: test runners, `check-docs.lisp`, `gen-reference.lisp` and the data generators |
+| `scripts/` | Command-line helpers: test runners, `check-docs.lisp`, `gen-reference.lisp`, `screenshots.lisp` and the data generators |
 | `docs/` | The [documentation](#documentation): tutorial, reference, guides, policy and design notes |
 | `PHASES.md` | Roadmap |
+
+## Contributing
+
+Bug reports and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
