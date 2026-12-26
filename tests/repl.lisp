@@ -124,7 +124,8 @@
 (test running-out-of-stack-returns-to-the-repl
   #+sbcl (let ((repl (new-repl)))
            (repl-evaluate repl "(labels ((f (n) (1+ (f n)))) (f 0))")
-           (is (eq :error (first (first (output repl))))))
+           ;; SBCL may print its own notice about the stack before the error.
+           (is (find :error (output repl) :key #'first)))
   #-sbcl (pass))
 
 (test history-moves-with-up-and-down
