@@ -208,6 +208,26 @@
     (send state :escape)
     (is (search "books one" (screen state 70 16)))))
 
+(test values-are-ordered-as-sqlite-does
+  (flet ((before (a b) (tuilisp-sqlite::value< a b)))
+    (is (before :null '(:number "-5")))
+    (is (before '(:number "9") '(:number "10")))
+    (is (before '(:number "1.5e+10") '(:number "9e999")))
+    (is (before '(:number "100") "0"))
+    (is (before "a" "b"))
+    (is (not (before :null :null)))))
+
+(test o-orders-the-rows-by-the-column
+  (let ((state (memory-explorer)))
+    (flet ((first-id () (second (first (first (tuilisp-sqlite::result-rows
+                                               (tuilisp-sqlite::explorer-result state)))))))
+      (send state :enter #\o #\o)
+      (is (string= "2" (first-id)))
+      (is (search (string (code-char #x25BC)) (screen state 70 16)))
+      (send state #\o)
+      (is (string= "1" (first-id)))
+      (is (not (search (string (code-char #x25BC)) (screen state 70 16)))))))
+
 (test small-and-running
   (let* ((backend (make-test-backend 80 20))
          (app (tuilisp-app:start-app (memory-explorer) :backend backend :refresh nil)))

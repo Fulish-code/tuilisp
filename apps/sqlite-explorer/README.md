@@ -45,6 +45,7 @@ From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite
 | Tables | Up/Down choose a table, Enter goes to its rows |
 | Results | Enter shows the whole value of the cell, with its line breaks; Esc closes it |
 | Results | `v` shows the whole row, one column under the other |
+| Results | `o` orders the rows that were read by the selected column: ascending, descending, as read |
 | Results and schema | Arrows (or `h` `j` `k` `l`) move and scroll, PageUp/PageDown, Home/End, Esc back to the tables |
 | SQL line | Enter runs, Up/Down history, Left/Right (Ctrl: by word), Home/End or Ctrl+A/E, Ctrl+U/K/W erase, Esc leaves |
 
@@ -77,6 +78,7 @@ From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite
 | `src/input.lisp` | The text input widget: state, keys, history and drawing |
 | `src/app.lisp` | The application |
 | `src/detail.lisp` | The window over the screen that shows a long text |
+| `src/sort.lisp` | Ordering the rows of a result |
 
 ## Tests
 

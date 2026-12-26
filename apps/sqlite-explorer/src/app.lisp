@@ -58,7 +58,11 @@
    (error-message :initform nil :accessor explorer-error)
    (page :initform 10 :accessor explorer-page)
    (detail :initform nil :accessor explorer-detail
-           :documentation "The DETAIL shown over the screen, or NIL.")))
+           :documentation "The DETAIL shown over the screen, or NIL.")
+   (sort :initform nil :accessor explorer-sort
+         :documentation "NIL, or (COLUMN . DIRECTION) of the order of the rows.")
+   (unsorted :initform '() :accessor explorer-unsorted
+             :documentation "The rows in the order the database gave them.")))
 
 ;;; Loading
 
@@ -75,6 +79,8 @@
 
 (defun show-result (explorer result title)
   (setf (explorer-detail explorer) nil
+        (explorer-sort explorer) nil
+        (explorer-unsorted explorer) (result-rows result)
         (explorer-result explorer) result
         (explorer-title explorer) title
         (explorer-column explorer) 0
@@ -228,6 +234,7 @@
                (:end (move-row explorer (length (result-rows (explorer-result explorer)))))
                (:enter (unless schema (open-cell explorer)))
                (#\v (unless schema (open-row explorer)))
+               (#\o (unless schema (sort-by-column explorer)))
                (:escape (setf (explorer-focus explorer) :objects))))))))
 
 (defmethod app-update ((explorer explorer) message)
@@ -309,7 +316,7 @@ selected column in view."
              frame
              (make-table (mapcar (lambda (row) (mapcar #'cell-line (slice row))) (result-rows result))
                          widths
-                         :header (make-table-row (mapcar #'printable (slice (result-columns result)))
+                         :header (make-table-row (slice (header-names explorer))
                                             :style (style :fg :yellow :add-modifier :bold))
                          :block block
                          :row-highlight-style (style :bg :dark-gray)
