@@ -190,6 +190,14 @@
     (send state :enter :escape)
     (is (not (search "title, row 1" (screen state 70 16))))))
 
+(test v-shows-the-whole-row
+  (let ((state (memory-explorer)))
+    (send state :enter :down #\v)
+    (let ((shown (screen state 70 16)))
+      (is (search "Row 2" shown))
+      (is (search "title: two" shown))
+      (is (search "another long column: last" shown)))))
+
 (test small-and-running
   (let* ((backend (make-test-backend 80 20))
          (app (tuilisp-app:start-app (memory-explorer) :backend backend :refresh nil)))

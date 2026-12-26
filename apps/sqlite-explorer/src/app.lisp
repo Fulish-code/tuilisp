@@ -226,6 +226,7 @@
                (:home (move-row explorer (- (length (result-rows (explorer-result explorer))))))
                (:end (move-row explorer (length (result-rows (explorer-result explorer)))))
                (:enter (unless schema (open-cell explorer)))
+               (#\v (unless schema (open-row explorer)))
                (:escape (setf (explorer-focus explorer) :objects))))))))
 
 (defmethod app-update ((explorer explorer) message)

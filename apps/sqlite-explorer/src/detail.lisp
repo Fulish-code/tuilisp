@@ -37,6 +37,20 @@ removed."
                      (format nil "~A, row ~D" name (1+ row))
                      (if (eq value :null) "NULL" (value-text value)))))))
 
+(defun open-row (explorer)
+  "Show every column of the selected row, one under the other."
+  (let* ((result (explorer-result explorer))
+         (row (table-state-selected (explorer-table-state explorer))))
+    (when (and row (result-rows result))
+      (show-detail
+       explorer
+       (format nil "Row ~D" (1+ row))
+       (format nil "~{~A~^~%~}"
+               (loop for name in (result-columns result)
+                     for value in (nth row (result-rows result))
+                     collect (format nil "~A: ~A" (printable name)
+                                     (if (eq value :null) "NULL" (value-text value)))))))))
+
 (defun detail-key (explorer message)
   (let* ((detail (explorer-detail explorer))
          (last (max 0 (- (detail-lines detail) (detail-page detail)))))
