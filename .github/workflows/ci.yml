@@ -65,3 +65,9 @@ jobs:
       - name: Run application tests (tuilisp-app, threads)
         if: matrix.lisp == 'sbcl'
         run: $LISP scripts/run-app-tests.lisp < /dev/null
+
+      - name: Run SQLite explorer tests (apps/sqlite-explorer)
+        if: matrix.lisp == 'sbcl' && runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y sqlite3
+          $LISP apps/sqlite-explorer/run-tests.lisp < /dev/null
