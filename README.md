@@ -59,6 +59,21 @@ To write your own, follow the [tutorial](docs/tutorial.md): from hello world to 
 These pictures are not mock-ups: `scripts/screenshots.lisp` draws the examples on the test backend
 and writes each screen as SVG. More in the [example gallery](examples/gallery/README.md).
 
+## Built with TUILISP: a SQLite explorer
+
+<p align="center">
+  <a href="apps/sqlite-explorer/README.md"><img src="docs/images/sqlite-explorer.svg" width="744"
+       alt="A terminal SQLite explorer: a list of tables, a table of query results and a line of SQL"></a>
+</p>
+
+[`apps/sqlite-explorer`](apps/sqlite-explorer/README.md) browses the tables and views of a database
+and runs SQL on it, read-only unless asked otherwise. It drives the `sqlite3` program, with no
+foreign code.
+
+```sh
+sbcl --script apps/sqlite-explorer/run.lisp bookshop.db
+```
+
 ## Status
 
 Version 0.10.0, before 1.0: the API may still change ([API policy](docs/api-policy.md)) and TUILISP is
@@ -194,6 +209,7 @@ inside Mezzano with `tools/mezzano/run-mezzano-tests.lisp` (see `tools/mezzano/m
 | `ansi/`, `tuilisp-ansi.asd` | Real-terminal backend (Unix and Windows) |
 | `mezzano/`, `tuilisp-mezzano.asd` | Native Mezzano backend |
 | `app/`, `tuilisp-app.asd` | Application loop in a thread, message queue, hot reloading, inspection |
+| `apps/` | Complete applications built on the library: the [SQLite explorer](apps/sqlite-explorer/README.md) |
 | `examples/` | Runnable examples; `examples/gallery/` has the ports of the Ratatui examples |
 | `tools/mezzano/` | Scripts to run and test TUILISP in Mezzano under QEMU |
 | `tools/pty/` | Checks on a Linux pseudo-terminal: the input parser and a running application |

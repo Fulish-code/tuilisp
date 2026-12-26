@@ -433,6 +433,25 @@ screen to docs/images/NAME.svg."
 (defun repeat (count message)
   (make-list count :initial-element message))
 
+;;; The SQLite explorer, over canned answers in place of a database, so that neither sqlite3 nor a
+;;; database file is needed. The rows are those of apps/sqlite-explorer/sample/sample.sql.
+
+(defun load-explorer ()
+  (dolist (file '("src/package" "src/database" "src/input" "src/app" "screenshot-data"))
+    (load (merge-pathnames (format nil "apps/sqlite-explorer/~A.lisp" file) *root*)
+          :external-format :utf-8)))
+
+(defun explorer-screenshot ()
+  (load-explorer)
+  (let ((explorer (funcall (find-symbol "MAKE-EXPLORER" "TUILISP-SQLITE")
+                           (make-instance (find-symbol "CANNED-DATABASE" "TUILISP-SQLITE")
+                                          :name "bookshop.db"))))
+    (apply #'screenshot "sqlite-explorer" "SQLite explorer" 90 22 explorer
+           (append (list (tuilisp:key-event :backtab))
+                   (map 'list #'key
+                        "SELECT title, author, sold, year, price FROM best_sellers JOIN books USING (title)")
+                   (list (key :enter) (key :escape) (key :down) (key :down) (key :right))))))
+
 (defun main ()
   (load-example "dashboard")
   (screenshot "dashboard" "examples/dashboard.lisp" 100 32
@@ -454,6 +473,7 @@ screen to docs/images/NAME.svg."
   (screenshot "calendar" "examples/gallery/calendar.lisp" 100 30
               (state "TUILISP-GALLERY-CALENDAR" "CALENDAR-EXPLORER"
                      :selected (tuilisp:date 2024 3 14))
-              (key #\s)))
+              (key #\s))
+  (explorer-screenshot))
 
 (main)

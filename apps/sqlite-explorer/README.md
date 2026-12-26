@@ -1,0 +1,84 @@
+# SQLite explorer
+
+A terminal explorer for SQLite databases, built on [TUILISP](../../README.md). Tables and views are
+on the left; the data or the schema of the chosen one, or the result of a query, on the right; a
+line of SQL below, with editing keys and a history.
+
+![The explorer showing the result of a query](../../docs/images/sqlite-explorer.svg)
+
+## Requirements
+
+- SBCL and Quicklisp, as for the library.
+- The `sqlite3` command-line program, version 3.37 or newer. On Linux it is usually a package
+  called `sqlite3`; for Windows it is in the "sqlite-tools" archive of
+  <https://www.sqlite.org/download.html>. It is looked for in this order: `--sqlite3 PROGRAM`, the
+  `TUILISP_SQLITE3` environment variable, the `PATH`.
+
+## Running
+
+From the root of the repository:
+
+```sh
+sqlite3 bookshop.db < apps/sqlite-explorer/sample/sample.sql    # a sample database
+sbcl --script apps/sqlite-explorer/run.lisp bookshop.db
+```
+
+In PowerShell, make the sample with
+`Get-Content apps/sqlite-explorer/sample/sample.sql -Raw -Encoding utf8 | sqlite3 bookshop.db`
+(set `$OutputEncoding` to UTF-8 first to keep the non-Latin names).
+
+| Option | Meaning |
+|---|---|
+| `--write` | Open the database for writing. It is read-only by default. |
+| `--sqlite3 PROGRAM` | The sqlite3 to run. |
+| `--limit ROWS` | The most rows of a result that are shown (500). |
+
+From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite")`, then
+`(tuilisp-sqlite:run "bookshop.db")`.
+
+## Keys
+
+| Where | Keys |
+|---|---|
+| Anywhere | Tab and Shift+Tab move the focus, Ctrl+C quits |
+| Tables and results | `1` data, `2` schema, `r` reload, `:` go to the SQL line, `q` quit |
+| Tables | Up/Down choose a table, Enter goes to its rows |
+| Results and schema | Arrows (or `h` `j` `k` `l`) move and scroll, PageUp/PageDown, Home/End, Esc back to the tables |
+| SQL line | Enter runs, Up/Down history, Left/Right (Ctrl: by word), Home/End or Ctrl+A/E, Ctrl+U/K/W erase, Esc leaves |
+
+## Safety
+
+- sqlite3 is started with a list of arguments, not through a shell, and with `-safe`, which disables
+  `ATTACH`, `VACUUM INTO`, extensions and everything that reaches other files or programs.
+- SQL goes to its standard input as a single line that starts with `;`, so it can never be a
+  dot-command.
+- A file that does not begin as a SQLite database is refused: recent versions of sqlite3 would run a
+  text file as a script.
+- A read-only database is opened with `-readonly`, and only a single `SELECT`, `VALUES`, `WITH`,
+  `EXPLAIN` or `PRAGMA` statement is accepted.
+- A statement is stopped after ten seconds, and a result is cut at the row limit.
+
+## Limitations
+
+- A statement runs while the screen waits for it.
+- Blobs are shown as text.
+- A query with no rows shows no column names, because sqlite3 does not report them.
+- Each statement is a new sqlite3 process: there are no transactions across statements, and
+  temporary tables do not last.
+
+## Code
+
+| File | Contents |
+|---|---|
+| `src/database.lisp` | The interface to a database; another driver would implement it |
+| `src/sqlite3.lisp`, `src/json.lisp` | The driver over the sqlite3 program and the reader of its output |
+| `src/input.lisp` | The text input widget: state, keys, history and drawing |
+| `src/app.lisp` | The application |
+
+## Tests
+
+```sh
+sbcl --non-interactive --load apps/sqlite-explorer/run-tests.lisp
+```
+
+The tests of the driver are skipped when sqlite3 is not found.
