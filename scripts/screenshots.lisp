@@ -437,7 +437,8 @@ screen to docs/images/NAME.svg."
 ;;; database file is needed. The rows are those of apps/sqlite-explorer/sample/sample.sql.
 
 (defun load-explorer ()
-  (dolist (file '("src/package" "src/database" "src/input" "src/app" "screenshot-data"))
+  (dolist (file '("src/package" "src/database" "src/input" "src/app" "src/detail" "src/sort" "src/export"
+                  "screenshot-data"))
     (load (merge-pathnames (format nil "apps/sqlite-explorer/~A.lisp" file) *root*)
           :external-format :utf-8)))
 
