@@ -104,7 +104,7 @@ digits for every number) and the buffer fill 650 KB, of which 75 KB are the benc
 grapheme of each string drawn).
 
 **After** the work below, the profile is flat: the diff is `buffer-diff` and `cell=` themselves, the
-ANSI writer is `backend-draw` and the number writer, and the frame is `buffer-set-ascii`, `cell-reset`
+ANSI writer is `backend-draw` and the number writer, and the frame is `buffer-set-ascii` (now `buffer-set-narrow`), `cell-reset`
 and `cell-set-style`. In the frame scenarios no entry is above 18% of the samples, and the diff alone is `buffer-diff`
 (48%) and `cell=` (38%): nothing is left that is not the work itself.
 
