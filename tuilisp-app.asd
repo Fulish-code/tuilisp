@@ -4,7 +4,7 @@
   :description "Runs TUILISP applications in their own thread: hot reloading, a message queue and inspection from the REPL."
   :author "Fulish-code"
   :license "MIT"
-  :version "0.9.0"
+  :version "0.10.0"
   :homepage "https://github.com/Fulish-code/tuilisp"
   :depends-on ("tuilisp" "tuilisp-ansi" "bordeaux-threads")
   :serial t
