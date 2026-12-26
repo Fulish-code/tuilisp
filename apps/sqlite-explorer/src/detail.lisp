@@ -51,6 +51,37 @@ removed."
                      collect (format nil "~A: ~A" (printable name)
                                      (if (eq value :null) "NULL" (value-text value)))))))))
 
+(defparameter +keys+
+  "Tab, Shift+Tab   move the focus
+1 or d           the data of the table
+2 or s           its schema
+r                read the database again
+:                go to the SQL line
+?                these keys
+q                quit (Ctrl+C from anywhere)
+
+In the tables
+Up, Down         choose a table
+Enter            go to its rows
+
+In the results
+arrows or hjkl   move
+PageUp/PageDown  a page
+Home, End        first and last row
+Enter            the whole value of the cell
+v                the whole row
+Esc              back to the tables
+
+In the SQL line
+Enter            run
+Up, Down         history
+Ctrl+A, Ctrl+E   start and end
+Ctrl+U, K, W     erase
+Esc              leave")
+
+(defun open-help (explorer)
+  (show-detail explorer "Keys" +keys+))
+
 (defun detail-key (explorer message)
   (let* ((detail (explorer-detail explorer))
          (last (max 0 (- (detail-lines detail) (detail-page detail)))))

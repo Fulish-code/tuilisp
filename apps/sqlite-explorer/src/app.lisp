@@ -209,6 +209,7 @@
       ((#\2 #\s) (setf (explorer-tab explorer) :schema))
       (#\r (reload-objects explorer) (load-object explorer))
       (#\: (setf (explorer-focus explorer) :input))
+      (#\? (open-help explorer))
       (t (if (eq (explorer-focus explorer) :objects)
              (key-case message
                ((:up #\k) (move-object explorer -1))
@@ -347,8 +348,8 @@ selected column in view."
 
 (defun help-text (explorer)
   (case (explorer-focus explorer)
-    (:objects "Tab focus  up/down table  Enter open  1 data  2 schema  r reload  q quit")
-    (:results "Tab focus  arrows move  Enter cell  1 data  2 schema  q quit")
+    (:objects "Tab focus  up/down table  Enter open  ? keys  1 data  2 schema  r reload  q quit")
+    (:results "Tab focus  arrows move  Enter cell  v row  ? keys  1 data  2 schema  q quit")
     (t "Enter run  up/down history  Ctrl+U/W erase  Tab focus  Esc leave")))
 
 (defmethod app-view ((explorer explorer) frame)

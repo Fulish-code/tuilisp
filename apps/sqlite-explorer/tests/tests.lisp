@@ -198,6 +198,16 @@
       (is (search "title: two" shown))
       (is (search "another long column: last" shown)))))
 
+(test a-question-mark-shows-the-keys-and-they-scroll
+  (let ((state (memory-explorer)))
+    (send state #\?)
+    (is (search "move the focus" (screen state 70 16)))
+    (send state :end)
+    (is (not (search "move the focus" (screen state 70 16))))
+    (is (search "Ctrl+U, K, W" (screen state 70 16)))
+    (send state :escape)
+    (is (search "books one" (screen state 70 16)))))
+
 (test small-and-running
   (let* ((backend (make-test-backend 80 20))
          (app (tuilisp-app:start-app (memory-explorer) :backend backend :refresh nil)))

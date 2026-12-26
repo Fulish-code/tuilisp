@@ -41,7 +41,7 @@ From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite
 | Where | Keys |
 |---|---|
 | Anywhere | Tab and Shift+Tab move the focus, Ctrl+C quits |
-| Tables and results | `1` data, `2` schema, `r` reload, `:` go to the SQL line, `q` quit |
+| Tables and results | `1` data, `2` schema, `r` reload, `:` go to the SQL line, `?` show the keys, `q` quit |
 | Tables | Up/Down choose a table, Enter goes to its rows |
 | Results | Enter shows the whole value of the cell, with its line breaks; Esc closes it |
 | Results | `v` shows the whole row, one column under the other |
