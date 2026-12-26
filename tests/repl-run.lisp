@@ -1,0 +1,65 @@
+;;;; tests/repl-run.lisp
+;;;;
+;;;; The REPL with its evaluation thread, and the whole application on a test backend.
+
+(in-package #:tuilisp-repl/tests)
+
+(in-suite tuilisp-repl)
+
+(defun wait-idle (worker &optional (seconds 5))
+  (loop repeat (* seconds 100)
+        do (tuilisp-repl::drain-worker worker)
+        while (repl-busy-p (tuilisp-repl::worker-repl worker))
+        do (sleep 0.01))
+  (not (repl-busy-p (tuilisp-repl::worker-repl worker))))
+
+(defmacro with-worker ((repl worker) &body body)
+  `(let* ((,repl (new-repl))
+          (,worker (tuilisp-repl::start-worker ,repl)))
+     (unwind-protect (progn ,@body)
+       (tuilisp-repl::stop-worker ,worker))))
+
+(test evaluation-in-a-thread-keeps-the-order-of-output
+  (with-worker (repl worker)
+    (type-in repl (format nil "(progn (write-line \"a\") 1)~%(+ 1 1)~%"))
+    (is-true (wait-idle worker))
+    (is (equal '((:output "a") (:value "1") (:value "2")) (output repl)))))
+
+(test ctrl-c-interrupts-an-endless-loop
+  (with-worker (repl worker)
+    (type-in repl (format nil "(loop (sleep 0.01))~%"))
+    (sleep 0.1)
+    (is-true (repl-busy-p repl))
+    (press repl #\c :control)
+    (is-true (wait-idle worker))
+    (is (equal '((:note "; Interrupted")) (output repl)))
+    (repl-evaluate repl "5")
+    (is-true (wait-idle worker))
+    (is (equal "5" (second (car (last (output repl))))))))
+
+(test endless-output-stays-bounded-and-can-be-stopped
+  (with-worker (repl worker)
+    (repl-evaluate repl "(loop (write-line \"spam\"))")
+    (sleep 0.3)
+    (tuilisp-repl::drain-worker worker)
+    (press repl #\c :control)
+    (is-true (wait-idle worker))
+    (is (<= (length (repl-transcript repl)) 5600))))
+
+(test break-does-not-hang-the-repl
+  #+sbcl (with-worker (repl worker)
+           (repl-evaluate repl "(progn (break) 1)")
+           (is-true (wait-idle worker))
+           (is (eq :error (first (first (output repl))))))
+  #-sbcl (pass))
+
+(test the-application-runs-on-the-test-backend-and-quits
+  (let* ((backend (make-test-backend 40 8))
+         (events (make-queue-event-source
+                  (append (loop for char across "(+ 2 3)" collect (key-event char))
+                          (list (key-event :enter))
+                          (loop for char across ":quit" collect (key-event char))
+                          (list (key-event :enter)))))
+         (repl (repl :history-file nil :backend backend :events events)))
+    (is (null (repl-busy-p repl)))
+    (is (equal '("(+ 2 3)") (repl-history repl)))))

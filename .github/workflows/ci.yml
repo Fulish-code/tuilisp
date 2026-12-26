@@ -66,6 +66,10 @@ jobs:
         if: matrix.lisp == 'sbcl'
         run: $LISP scripts/run-app-tests.lisp < /dev/null
 
+      - name: Run REPL tests (tuilisp-repl, threads)
+        if: matrix.lisp == 'sbcl'
+        run: $LISP scripts/run-repl-tests.lisp < /dev/null
+
       - name: Run SQLite explorer tests (apps/sqlite-explorer)
         if: matrix.lisp == 'sbcl' && runner.os == 'Linux'
         run: |
