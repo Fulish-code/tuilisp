@@ -160,6 +160,22 @@ that messages from the REPL are not kept waiting."
       (setf timeout (min timeout (- (cdr entry) now))))
     (max timeout 0.001d0)))
 
+(defconstant +event-batch+ 256
+  "The most events that are handled between two frames.")
+
+(defun drain-events (app events)
+  "Handle the events that are already waiting, so that a burst of them (a paste, a held key, the
+mouse being dragged) costs one frame instead of one frame each. Stops after +EVENT-BATCH+ events or
+a twentieth of a second, to keep the screen moving when the input never ends."
+  (let ((deadline (+ (now-seconds) 0.05d0)))
+    (loop repeat +event-batch+
+          until (or (app-stop-requested app) (>= (now-seconds) deadline))
+          ;; a closed source is left for the next turn of the loop to report
+          for event = (handler-case (poll-event events 0)
+                        (event-source-closed () nil))
+          while event
+          do (dispatch-message app event))))
+
 (defun app-loop (app terminal events)
   (declare (ignore terminal))
   (let ((last-frame 0d0)
@@ -183,7 +199,8 @@ that messages from the REPL are not kept waiting."
       (let* ((timeout (poll-timeout app last-frame))
              (started (now-seconds))
              (event (poll-event events timeout)))
-        (cond (event (dispatch-message app event))
+        (cond (event (dispatch-message app event)
+                     (drain-events app events))
               ;; A source that does not wait (a queue in a test) returns at once.
               (t (let ((left (- timeout (- (now-seconds) started))))
                    (when (> left 0.001d0)

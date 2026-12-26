@@ -149,6 +149,14 @@
     (is (= 2 (rt-counter-count (app-state app))))
     (is (not (member app (list-apps))))))
 
+(test a-burst-of-events-is-drawn-once
+  (let* ((events (make-queue-event-source
+                  (append (loop repeat 100 collect (key #\+)) (list (key #\q)))))
+         (app (run-app 'rt-counter :backend (make-recording-backend 20 3) :events events
+                                   :refresh nil)))
+    (is (= 100 (rt-counter-count (app-state app))))
+    (is (< (app-frame-count app) 10))))
+
 (test view-and-update-functions-can-be-given
   (let ((calls '()))
     (flet ((view (state frame)
