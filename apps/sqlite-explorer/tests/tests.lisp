@@ -228,6 +228,36 @@
       (is (string= "1" (first-id)))
       (is (not (search (string (code-char #x25BC)) (screen state 70 16)))))))
 
+(test csv-fields-are-quoted-only-when-needed
+  (flet ((field (value) (tuilisp-sqlite::csv-field value)))
+    (is (string= "" (field :null)))
+    (is (string= "\"\"" (field "")))
+    (is (string= "1.50" (field '(:number "1.50"))))
+    (is (string= "plain" (field "plain")))
+    (is (string= "\"a,b\"" (field "a,b")))
+    (is (string= "\"say \"\"hi\"\"\"" (field "say \"hi\"")))))
+
+(test e-exports-the-result-without-replacing-a-file
+  (let* ((directory (uiop:ensure-directory-pathname
+                     (merge-pathnames (format nil "tuilisp-export-~D" (random 1000000000
+                                                                              (make-random-state t)))
+                                      (uiop:temporary-directory))))
+         (state (make-explorer (make-instance 'memory-database :name "shop.db")
+                               :export-directory directory)))
+    (ensure-directories-exist directory)
+    (unwind-protect
+         (progn
+           (send state :enter #\e #\e)
+           (is (probe-file (merge-pathnames "shop-books.csv" directory)))
+           (is (probe-file (merge-pathnames "shop-books-2.csv" directory)))
+           (is (search "Exported 2 rows" (screen state 100 16)))
+           (let ((lines (uiop:read-file-lines (merge-pathnames "shop-books.csv" directory)
+                                              :external-format :utf-8)))
+             (is (= 3 (length lines)))
+             (is (search "id,title,a long column name" (first lines)))
+             (is (search "1,books one,,\"\"" (second lines)))))
+      (uiop:delete-directory-tree directory :validate t :if-does-not-exist :ignore))))
+
 (test small-and-running
   (let* ((backend (make-test-backend 80 20))
          (app (tuilisp-app:start-app (memory-explorer) :backend backend :refresh nil)))

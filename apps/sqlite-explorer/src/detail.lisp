@@ -71,6 +71,7 @@ Home, End        first and last row
 Enter            the whole value of the cell
 v                the whole row
 o                order by the column: up, down, as read
+e                export to a CSV file
 Esc              back to the tables
 
 In the SQL line

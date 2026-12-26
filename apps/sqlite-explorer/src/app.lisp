@@ -40,6 +40,8 @@
 (defclass explorer ()
   ((database :initarg :database :reader explorer-database)
    (limit :initarg :limit :reader explorer-limit)
+   (export-directory :initarg :export-directory :initform nil :reader explorer-export-directory
+                     :documentation "Where e writes; NIL for the current directory.")
    (objects :initform '() :accessor explorer-objects)
    (list-state :initform (make-list-state) :reader explorer-list-state)
    (table-state :initform (make-table-state) :accessor explorer-table-state)
@@ -149,9 +151,11 @@
     (list-state-select state (and (plusp count)
                                   (min (or (list-state-selected state) 0) (1- count))))))
 
-(defun make-explorer (database &key (limit 500))
-  "The state of the application for DATABASE, showing at most LIMIT rows of any result."
-  (let ((explorer (make-instance 'explorer :database database :limit limit)))
+(defun make-explorer (database &key (limit 500) export-directory)
+  "The state of the application for DATABASE, showing at most LIMIT rows of any result. Results
+are exported to EXPORT-DIRECTORY, the current directory if it is NIL."
+  (let ((explorer (make-instance 'explorer :database database :limit limit
+                                           :export-directory export-directory)))
     (reload-objects explorer)
     (unless (explorer-error explorer)
       (load-object explorer))
@@ -235,6 +239,7 @@
                (:enter (unless schema (open-cell explorer)))
                (#\v (unless schema (open-row explorer)))
                (#\o (unless schema (sort-by-column explorer)))
+               (#\e (unless schema (export-result explorer)))
                (:escape (setf (explorer-focus explorer) :objects))))))))
 
 (defmethod app-update ((explorer explorer) message)

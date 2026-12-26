@@ -17,6 +17,7 @@
                (:file "app")
                (:file "detail")
                (:file "sort")
+               (:file "export")
                (:file "main"))
   :in-order-to ((test-op (test-op "tuilisp-sqlite/tests"))))
 
