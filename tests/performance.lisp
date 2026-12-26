@@ -409,3 +409,17 @@
   (is (= 2 (tuilisp::string-cell-width (code-string #x4E16))))
   (is (= 2 (cell-width (cell (code-string #x4E16)))))
   (is (= 3 (cell-width (cell-set-diff-option (cell "a") '(:forced-width 3))))))
+
+(test the-characters-drawn-without-segmenting-are-one-column-graphemes
+  (let ((wrong '()))
+    (loop for symbol across tuilisp::*narrow-symbols*
+          when symbol
+            do (let* ((char (char symbol 0))
+                      (pairs (list (list char char) (list char #\a) (list #\a char))))
+                 (unless (and (= 1 (tuilisp::string-cell-width symbol))
+                              (not (tuilisp::rust-control-char-p char))
+                              (every (lambda (pair)
+                                       (= 2 (length (string-graphemes (coerce pair 'string)))))
+                                     pairs))
+                   (push (char-code char) wrong))))
+    (is (null wrong))))

@@ -127,25 +127,47 @@ area signals BUFFER-INDEX-ERROR. This is Rust's buffer[(x, y)]."
 
 ;;; Writing
 
-(defparameter *ascii-symbols*
-  (let ((symbols (make-array 128 :initial-element nil)))
-    (loop for code from #x20 to #x7E
-          do (setf (svref symbols code) (make-string 1 :initial-element (code-char code))))
-    symbols)
-  "The one-character strings of the printable ASCII characters. Buffers share them, as they are
-by far the most common symbols and the diff finds that two cells have the same one by comparing
-the pointers. Nothing in the library changes the string of a cell in place.")
+;;; Most of what a screen shows are characters that always take one column and never join a
+;;; neighbour into one grapheme: ASCII, accented Latin, Greek, Cyrillic, common punctuation,
+;;; arrows, box drawing, blocks and braille. Strings made only of them are drawn without being
+;;; segmented. tests/performance.lisp checks every one of them against the Unicode tables.
 
-(defun buffer-set-ascii (buffer x y string count style)
-  "Write the first COUNT characters of STRING, which are printable ASCII, from column X of row Y.
-Each is a grapheme of width one."
+(defconstant +narrow-limit+ #x2900)
+
+(defparameter *narrow-symbols*
+  (let ((symbols (make-array +narrow-limit+ :initial-element nil)))
+    (loop for (first last) in '((#x20 #x7E) (#xA0 #xAC) (#xAE #x2FF) (#x370 #x377)
+                                (#x37A #x37F) (#x384 #x38A) (#x38C #x38C) (#x38E #x3A1)
+                                (#x3A3 #x482) (#x48A #x52F) (#x2010 #x2027) (#x2030 #x205E)
+                                (#x20A0 #x20C0) (#x2190 #x21FF) (#x2500 #x259F)
+                                (#x2800 #x28FF))
+          do (loop for code from first to (min last (1- char-code-limit))
+                   do (setf (svref symbols code)
+                            (make-string 1 :initial-element (code-char code)))))
+    symbols)
+  "The one-character strings of the characters that are a grapheme of width one wherever they
+are, indexed by their code. Buffers share them, so that the diff finds that two cells have the
+same one by comparing the pointers. Nothing in the library changes the string of a cell in place.")
+
+(defun narrow-string-p (string)
+  "True if every character of STRING is in *NARROW-SYMBOLS*."
+  (declare (type simple-char-string string))
+  (let ((symbols *narrow-symbols*))
+    (declare (type simple-vector symbols))
+    (loop for char across string
+          always (let ((code (char-code char)))
+                   (and (< code +narrow-limit+) (svref symbols code))))))
+
+(defun buffer-set-narrow (buffer x y string count style)
+  "Write the first COUNT characters of STRING, a NARROW-STRING-P, from column X of row Y."
   (declare (type simple-char-string string) (type fixnum count))
   (let ((cells (buffer-content buffer))
+        (symbols *narrow-symbols*)
         (index (buffer-index-of buffer x y)))
-    (declare (type fixnum index))
+    (declare (type fixnum index) (type simple-vector symbols))
     (dotimes (i count)
       (let ((cell (svref cells (+ index i))))
-        (setf (cell-raw-symbol cell) (svref *ascii-symbols* (char-code (schar string i))))
+        (setf (cell-raw-symbol cell) (svref symbols (char-code (schar string i))))
         (cell-set-style cell style)))))
 
 (defun buffer-set-stringn (buffer x y string max-width style)
@@ -158,11 +180,11 @@ after the last cell written, as two values."
         (string (if (typep string 'simple-char-string)
                     string
                     (coerce string 'simple-char-string))))
-    (if (printable-ascii-string-p string)
+    (if (narrow-string-p string)
         ;; every character is a grapheme that takes one column
         (let ((count (min (length string) remaining)))
           (when (plusp count)
-            (buffer-set-ascii buffer x y string count style))
+            (buffer-set-narrow buffer x y string count style))
           (values (+ x count) y))
         (progn
           (dolist (symbol (string-graphemes string))

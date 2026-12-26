@@ -233,3 +233,17 @@ sbcl --non-interactive --load scripts/soak-pipeline.lisp
 
 The tests that keep the optimized code equal to the plain code are in `tests/performance.lisp` and run with
 the rest of the suite. To see them catch something, change a comparison in `cell=` and run the suite.
+
+## Text that is not ASCII
+
+The fast path for writing strings (change 3 above) was later widened from printable ASCII to every
+character that is one column wide and never joins a neighbour into one grapheme: accented Latin,
+Greek, Cyrillic, common punctuation, arrows, box drawing, blocks and braille. Writing a full 200x60
+screen, on the same machine:
+
+| Text | Before | After |
+|---|---:|---:|
+| Accented Latin | 1.98 ms, 2.7 MB | 0.11 ms, nothing consed |
+| Box drawing | 2.56 ms, 2.9 MB | 0.10 ms, nothing consed |
+
+Wide characters, emoji and combining marks still take the grapheme path.
