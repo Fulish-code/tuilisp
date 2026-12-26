@@ -46,6 +46,7 @@ From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite
 | Results | Enter shows the whole value of the cell, with its line breaks; Esc closes it |
 | Results | `v` shows the whole row, one column under the other |
 | Results | `o` orders the rows that were read by the selected column: ascending, descending, as read |
+| Schema | the columns, then the SQL of the table or view, of its indexes and of its triggers |
 | Results | `e` writes the rows to a new CSV file in the current directory |
 | Results and schema | Arrows (or `h` `j` `k` `l`) move and scroll, PageUp/PageDown, Home/End, Esc back to the tables |
 | SQL line | Enter runs, Up/Down history, Left/Right (Ctrl: by word), Home/End or Ctrl+A/E, Ctrl+U/K/W erase, Esc leaves |

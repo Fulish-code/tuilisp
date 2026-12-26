@@ -344,6 +344,16 @@
       (signals database-error (db-query database (format nil "vacuum into '~A'" other) 5))
       (is (not (probe-file (uiop:parse-native-namestring other)))))))
 
+(test sqlite-schema-shows-indexes-and-triggers
+  (with-sample (file)
+    (let ((database (open-sqlite3 file :read-only nil)))
+      (db-query database "create index books_by_title on books(title)" 5)
+      (db-query database "create trigger no_delete before delete on books begin select 1; end" 5)
+      (let ((sql (nth-value 1 (db-schema database "books"))))
+        (is (< (search "CREATE TABLE" sql)
+               (search "CREATE INDEX books_by_title" sql)
+               (search "CREATE TRIGGER no_delete" sql)))))))
+
 (test sqlite-limits-and-failures
   (signals database-error (open-sqlite3 "no-such-file.db"))
   (with-sample (file)

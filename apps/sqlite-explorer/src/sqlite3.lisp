@@ -257,11 +257,13 @@ own) is returned as lines of one column."
                                    :not-null-p (equal (value-text not-null) "1")
                                    :default default
                                    :primary-key (parse-integer (value-text primary-key))))
-   (let ((row (first (result-rows
-                      (internal-query database
-                                      (format nil "SELECT sql FROM sqlite_schema WHERE name = ~A"
-                                              (sql-string name)))))))
-     (if row (value-text (first row)) ""))))
+   ;; the statement that made it first, then those of its indexes and triggers
+   (let ((rows (result-rows
+                (internal-query
+                 database
+                 (format nil "SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL AND (name = ~A OR (tbl_name = ~:*~A AND type IN ('index', 'trigger'))) ORDER BY type NOT IN ('table', 'view'), type, name"
+                         (sql-string name))))))
+     (format nil "~{~A~^;~%~%~}" (mapcar (lambda (row) (value-text (first row))) rows)))))
 
 (defmethod db-row-count ((database sqlite3-database) name)
   (handler-case
