@@ -46,6 +46,17 @@
   (incf (counter-value state))
   (render label area buffer))
 
+(test a-frame-that-fails-leaves-nothing-behind
+  (let ((terminal (make-terminal (make-recording-backend 10 1))))
+    (signals simple-error
+      (draw terminal (lambda (frame)
+                       (buffer-set-string (frame-buffer frame) 0 0 "garbage" (style))
+                       (error "boom"))))
+    (draw terminal (lambda (frame)
+                     (buffer-set-string (frame-buffer frame) 0 0 "ok" (style))))
+    (is (equal '("ok        ")
+               (buffer-row-strings (terminal-previous-buffer terminal))))))
+
 (defun draw-label (terminal text)
   (draw terminal (lambda (frame) (render-widget frame (make-label :text text) (frame-area frame)))))
 

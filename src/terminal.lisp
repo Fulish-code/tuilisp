@@ -234,9 +234,16 @@ Returns the COMPLETED-FRAME."
   (terminal-autoresize terminal)
   (let ((frame (%frame (terminal-current-buffer terminal)
                        (terminal-viewport-area terminal)
-                       (terminal-frame-count terminal))))
-    (funcall function frame)
-    (apply-buffer terminal (frame-cursor-position frame))))
+                       (terminal-frame-count terminal)))
+        (done nil))
+    (unwind-protect
+         (progn
+           (funcall function frame)
+           (multiple-value-prog1 (apply-buffer terminal (frame-cursor-position frame))
+             (setf done t)))
+      ;; what a failed frame left behind must not show up in the next one
+      (unless done
+        (buffer-reset (terminal-current-buffer terminal))))))
 
 ;;; Inserting above an inline viewport
 
