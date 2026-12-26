@@ -56,7 +56,9 @@
    (schema-scroll :initform (list 0 0) :accessor explorer-schema-scroll)
    (status :initform "" :accessor explorer-status)
    (error-message :initform nil :accessor explorer-error)
-   (page :initform 10 :accessor explorer-page)))
+   (page :initform 10 :accessor explorer-page)
+   (detail :initform nil :accessor explorer-detail
+           :documentation "The DETAIL shown over the screen, or NIL.")))
 
 ;;; Loading
 
@@ -72,7 +74,8 @@
     (and index (nth index (explorer-objects explorer)))))
 
 (defun show-result (explorer result title)
-  (setf (explorer-result explorer) result
+  (setf (explorer-detail explorer) nil
+        (explorer-result explorer) result
         (explorer-title explorer) title
         (explorer-column explorer) 0
         (explorer-first-column explorer) 0
@@ -222,10 +225,15 @@
                (:page-down (if schema (scroll-schema explorer page 0) (move-row explorer page)))
                (:home (move-row explorer (- (length (result-rows (explorer-result explorer))))))
                (:end (move-row explorer (length (result-rows (explorer-result explorer)))))
+               (:enter (unless schema (open-cell explorer)))
                (:escape (setf (explorer-focus explorer) :objects))))))))
 
 (defmethod app-update ((explorer explorer) message)
-  (cond ((key-event-matches-p message :tab)
+  (cond ((explorer-detail explorer)
+         (when (key-event-p message)
+           (detail-key explorer message))
+         nil)
+        ((key-event-matches-p message :tab)
          (setf (explorer-focus explorer) (next-focus (explorer-focus explorer) 1))
          nil)
         ((or (key-event-matches-p message :backtab)
@@ -339,7 +347,7 @@ selected column in view."
 (defun help-text (explorer)
   (case (explorer-focus explorer)
     (:objects "Tab focus  up/down table  Enter open  1 data  2 schema  r reload  q quit")
-    (:results "Tab focus  arrows move  PgUp/PgDn page  1 data  2 schema  q quit")
+    (:results "Tab focus  arrows move  Enter cell  1 data  2 schema  q quit")
     (t "Enter run  up/down history  Ctrl+U/W erase  Tab focus  Esc leave")))
 
 (defmethod app-view ((explorer explorer) frame)
@@ -366,4 +374,6 @@ selected column in view."
         (when (and focused (not (rect-empty-p inner)))
           (set-cursor-position frame (+ (rect-x inner) (input-cursor-column state)) (rect-y inner))))
       (render-widget frame (status-line explorer) status)
-      (render-widget frame (paragraph (help-text explorer) :style (style :fg :dark-gray)) help))))
+      (render-widget frame (paragraph (help-text explorer) :style (style :fg :dark-gray)) help))
+    (when (explorer-detail explorer)
+      (draw-detail explorer frame (frame-area frame)))))

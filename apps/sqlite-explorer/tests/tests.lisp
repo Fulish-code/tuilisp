@@ -179,6 +179,17 @@
     (is (search "Error: no such table: bad" (screen state 70 16)))
     (is (search "answer" (screen state 70 16)))))
 
+(test enter-shows-the-whole-cell
+  (let ((state (memory-explorer)))
+    (send state :enter :right :enter)
+    (is (search "title, row 1" (screen state 70 16)))
+    (is (search "books one" (screen state 70 16)))
+    ;; the window takes the keys until it is closed
+    (send state #\q)
+    (is (not (search "title, row 1" (screen state 70 16))))
+    (send state :enter :escape)
+    (is (not (search "title, row 1" (screen state 70 16))))))
+
 (test small-and-running
   (let* ((backend (make-test-backend 80 20))
          (app (tuilisp-app:start-app (memory-explorer) :backend backend :refresh nil)))

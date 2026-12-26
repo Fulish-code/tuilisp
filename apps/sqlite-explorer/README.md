@@ -43,6 +43,7 @@ From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite
 | Anywhere | Tab and Shift+Tab move the focus, Ctrl+C quits |
 | Tables and results | `1` data, `2` schema, `r` reload, `:` go to the SQL line, `q` quit |
 | Tables | Up/Down choose a table, Enter goes to its rows |
+| Results | Enter shows the whole value of the cell, with its line breaks; Esc closes it |
 | Results and schema | Arrows (or `h` `j` `k` `l`) move and scroll, PageUp/PageDown, Home/End, Esc back to the tables |
 | SQL line | Enter runs, Up/Down history, Left/Right (Ctrl: by word), Home/End or Ctrl+A/E, Ctrl+U/K/W erase, Esc leaves |
 
@@ -74,6 +75,7 @@ From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite
 | `src/sqlite3.lisp`, `src/json.lisp` | The driver over the sqlite3 program and the reader of its output |
 | `src/input.lisp` | The text input widget: state, keys, history and drawing |
 | `src/app.lisp` | The application |
+| `src/detail.lisp` | The window over the screen that shows a long text |
 
 ## Tests
 

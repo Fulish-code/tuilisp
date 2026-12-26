@@ -1,0 +1,74 @@
+;;;; apps/sqlite-explorer/src/detail.lisp
+;;;;
+;;;; A window over the screen for a text that does not fit its place: the whole value of a cell.
+;;;; It scrolls, and takes every key until it is closed.
+
+(in-package #:tuilisp-sqlite)
+
+(defstruct (detail (:constructor make-detail (title text)))
+  title
+  text
+  (scroll 0)                            ; lines above the view
+  (page 1)                              ; lines of the last view
+  (lines 1))                            ; lines of the text in the last view
+
+(defun readable (string)
+  "STRING with its line breaks kept, its tabs made into spaces and the other control characters
+removed."
+  (with-output-to-string (out)
+    (loop for char across string
+          for code = (char-code char)
+          do (cond ((= code 10) (write-char char out))
+                   ((= code 9) (write-string "    " out))
+                   ((or (< code 32) (<= 127 code 159)))
+                   (t (write-char char out))))))
+
+(defun show-detail (explorer title text)
+  (setf (explorer-detail explorer) (make-detail (printable title) (readable text))))
+
+(defun open-cell (explorer)
+  "Show the whole value of the selected cell."
+  (let* ((result (explorer-result explorer))
+         (row (table-state-selected (explorer-table-state explorer)))
+         (name (nth (explorer-column explorer) (result-columns result))))
+    (when (and row name (result-rows result))
+      (let ((value (nth (explorer-column explorer) (nth row (result-rows result)))))
+        (show-detail explorer
+                     (format nil "~A, row ~D" name (1+ row))
+                     (if (eq value :null) "NULL" (value-text value)))))))
+
+(defun detail-key (explorer message)
+  (let* ((detail (explorer-detail explorer))
+         (last (max 0 (- (detail-lines detail) (detail-page detail)))))
+    (flet ((scroll (step)
+             (setf (detail-scroll detail) (max 0 (min last (+ (detail-scroll detail) step))))))
+      (key-case message
+        ((:escape :enter #\q) (setf (explorer-detail explorer) nil))
+        ((:up #\k) (scroll -1))
+        ((:down #\j) (scroll 1))
+        (:page-up (scroll (- (detail-page detail))))
+        (:page-down (scroll (detail-page detail)))
+        (:home (scroll (- (detail-lines detail))))
+        (:end (scroll (detail-lines detail)))))))
+
+(defun draw-detail (explorer frame area)
+  (let* ((detail (explorer-detail explorer))
+         (popup (rect-centered area '(:percentage 80) '(:percentage 70)))
+         (width (max 0 (- (rect-width popup) 2)))
+         (body (paragraph (detail-text detail) :wrap :no-trim)))
+    (setf (detail-page detail) (max 1 (- (rect-height popup) 2))
+          (detail-lines detail) (if (plusp width) (paragraph-line-count body width) 1))
+    ;; a smaller window has fewer lines to scroll through
+    (setf (detail-scroll detail)
+          (min (detail-scroll detail) (max 0 (- (detail-lines detail) (detail-page detail)))))
+    (render-widget frame (make-clear) popup)
+    (render-widget frame
+                   (paragraph (detail-text detail)
+                              :wrap :no-trim
+                              :scroll (list (detail-scroll detail) 0)
+                              :block (bordered-block
+                                      :titles (list (format nil "~A  (Esc closes)"
+                                                            (detail-title detail)))
+                                      :border-type :double
+                                      :border-style (style :fg :cyan)))
+                   popup)))
