@@ -1,0 +1,280 @@
+;;;; apps/sqlite-explorer/tests/tests.lisp
+
+(defpackage #:tuilisp-sqlite/tests
+  (:use #:cl #:fiveam #:tuilisp #:tuilisp-sqlite)
+  (:shadowing-import-from #:fiveam #:run)
+  (:export #:run-tests))
+
+(in-package #:tuilisp-sqlite/tests)
+
+(def-suite explorer-suite)
+(in-suite explorer-suite)
+
+(defun run-tests ()
+  (run! 'explorer-suite))
+
+(defun key (code &rest modifiers)
+  (key-event code :modifiers modifiers))
+
+(defun feed (state &rest events)
+  (dolist (event events)
+    (input-handle-event state (if (event-p event) event (key event)))))
+
+(defun type-into (state string)
+  (loop for char across string do (feed state char)))
+
+;;; Input
+
+(test input-editing
+  (let ((state (make-input-state)))
+    (type-into state "select 1")
+    (feed state :home :right :delete)
+    (is (string= "slect 1" (input-state-text state)))
+    (feed state #\e :end :backspace #\2)
+    (is (string= "select 2" (input-state-text state)))
+    (feed state (key :left :control))
+    (is (= 7 (input-state-cursor state)))
+    (feed state (key #\k :control))
+    (is (string= "select " (input-state-text state)))
+    (feed state (key #\w :control))
+    (is (string= "" (input-state-text state)))))
+
+(test input-clusters-and-paste
+  (let ((state (make-input-state))
+        (accented (coerce (list #\e (code-char #x301)) 'string)))
+    (input-insert state accented)
+    (input-insert state (string (code-char #x4E2D)))
+    (is (= 2 (input-state-cursor state)))
+    (feed state :left :left :delete)
+    (is (= 1 (length (input-state-text state))))
+    (input-handle-event state (paste-event (format nil "a~%b~Cc" (code-char 9))))
+    (is (string= "a b c" (subseq (input-state-text state) 0 5)))))
+
+(test input-history
+  (let ((state (make-input-state)))
+    (type-into state "one")
+    (is (eq :submit (input-handle-event state (key :enter))))
+    (input-set-text state "two")
+    (input-handle-event state (key :enter))
+    (input-set-text state "draft")
+    (feed state :up)
+    (is (string= "two" (input-state-text state)))
+    (feed state :up :up)
+    (is (string= "one" (input-state-text state)))
+    (feed state :down :down)
+    (is (string= "draft" (input-state-text state)))))
+
+(test input-horizontal-scroll-with-wide-characters
+  (let* ((state (make-input-state :text "abc中中中"))
+         (backend (make-test-backend 5 1))
+         (terminal (make-terminal backend)))
+    (flet ((show ()
+             (draw terminal (lambda (frame)
+                              (render-widget frame (make-text-input :state state) (frame-area frame))))
+             (first (test-backend-lines backend))))
+      ;; only two wide characters and the cursor fit
+      (is (search "中中" (show)))
+      (is (= 4 (input-cursor-column state)))
+      (feed state :home)
+      (is (string= "abc中" (show)))
+      (is (= 0 (input-cursor-column state))))))
+
+;;; Reading sqlite3's output, and checking statements
+
+(test json-output
+  (let ((result (tuilisp-sqlite::read-output
+                 (make-string-input-stream
+                  "[{\"a\":null,\"a\":\"\"},
+{\"a\":1.5e+10,\"a\":\"x\\n\\t\\\"\\u00e9\\ud83d\\ude00\"}]")
+                 10)))
+    (is (equal '("a" "a") (result-columns result)))
+    (is (equal '(:null "") (first (result-rows result))))
+    (is (equal '(:number "1.5e+10") (first (second (result-rows result)))))
+    (is (= 6 (length (second (second (result-rows result))))))
+    (is (not (result-truncated-p result)))))
+
+(test json-limit
+  (let ((result (tuilisp-sqlite::read-output
+                 (make-string-input-stream "[{\"n\":1},{\"n\":2},{\"n\":3}]") 2)))
+    (is (= 2 (length (result-rows result))))
+    (is (result-truncated-p result))))
+
+(test read-only-statements
+  (flet ((allowed (sql)
+           (handler-case (progn (tuilisp-sqlite::check-statement sql t) t)
+             (database-error () nil))))
+    (is (allowed "select ';delete' from t; -- ; drop"))
+    (is (allowed "/* x */ WITH a AS (SELECT 1) SELECT * FROM a;"))
+    (is (not (allowed "delete from t")))
+    (is (not (allowed "select 1; delete from t")))
+    (is (not (allowed "attach 'x' as y")))
+    (is (not (allowed "vacuum into 'x'")))
+    (is (not (allowed ".shell dir")))
+    (is (not (allowed (format nil "select 1~%.shell dir"))))))
+
+;;; The application over a database that needs no program
+
+(defclass memory-database (database) ())
+
+(defmethod db-objects ((database memory-database))
+  '(("books" . :table) ("cheap" . :view)))
+
+(defmethod db-schema ((database memory-database) name)
+  (values (list (make-column-info :name "id" :type "INTEGER" :primary-key 1))
+          (format nil "CREATE TABLE ~A (id INTEGER PRIMARY KEY)" name)))
+
+(defmethod db-rows ((database memory-database) name limit)
+  (make-result :columns '("id" "title" "a long column name" "another long column")
+               :rows (list (list '(:number "1") (format nil "~A one" name) :null "")
+                           (list '(:number "2") "two" "中文" "last"))))
+
+(defmethod db-row-count ((database memory-database) name) 2)
+
+(defmethod db-query ((database memory-database) sql limit)
+  (when (search "bad" sql)
+    (error 'database-error :message "no such table: bad"))
+  (make-result :columns '("answer") :rows '(((:number "42")))))
+
+(defun screen (state width height)
+  (let* ((backend (make-test-backend width height))
+         (terminal (make-terminal backend)))
+    (draw terminal (lambda (frame) (app-view state frame)))
+    (format nil "~{~A~%~}" (test-backend-lines backend))))
+
+(defun send (state &rest events)
+  (dolist (event events)
+    (app-update state (if (event-p event) event (key event)))))
+
+(defun memory-explorer ()
+  (make-explorer (make-instance 'memory-database :name "shop.db")))
+
+(test browsing
+  (let ((state (memory-explorer)))
+    (flet ((shows (text &optional (width 62)) (search text (screen state width 16))))
+      (is (shows "books one"))
+      (is (shows "read-only"))
+      (is (shows "2 rows"))
+      (send state :down)
+      (is (shows "cheap one"))
+      (send state #\2)
+      (is (shows "CREATE TABLE cheap"))
+      (send state #\1 :tab :down :right)
+      (is (shows "row 2, title = two"))
+      (is (not (shows "another long column")))
+      (send state :right :right)
+      (is (shows "another long column"))
+      (is (eq :quit (app-update state (key #\q)))))))
+
+(test querying
+  (let ((state (memory-explorer)))
+    (send state :backtab)
+    (loop for char across "select q" do (send state char))
+    (is (search "select q" (screen state 70 16)))
+    (send state :enter)
+    (is (search "42" (screen state 70 16)))
+    (is (search "1 row in" (screen state 70 16)))
+    (send state (key #\u :control))
+    (loop for char across "bad" do (send state char))
+    (send state :enter)
+    (is (search "Error: no such table: bad" (screen state 70 16)))
+    (is (search "answer" (screen state 70 16)))))
+
+(test small-and-running
+  (let* ((backend (make-test-backend 80 20))
+         (app (tuilisp-app:start-app (memory-explorer) :backend backend :refresh nil)))
+    (unwind-protect
+         (progn
+           (tuilisp-app:app-send app (key :down) :wait t)
+           (is (search "cheap one" (tuilisp-app:app-screen-string app)))
+           (test-backend-resize backend 30 8)
+           (tuilisp-app:app-send app (resize-event 30 8) :wait t)
+           (is (not (search "cheap one" (tuilisp-app:app-screen-string app))))
+           (is (null (tuilisp-app:app-errors app))))
+      (tuilisp-app:stop-app app :force t))))
+
+;;; The sqlite3 driver
+
+(defun sqlite3-available ()
+  (handler-case (find-sqlite3)
+    (database-error () nil)))
+
+(defmacro with-sample ((file) &body body)
+  "Run BODY with FILE bound to the name of a sample database, or skip if sqlite3 is missing."
+  `(if (not (sqlite3-available))
+       (skip "sqlite3 not found (set TUILISP_SQLITE3)")
+       (call-with-sample (lambda (,file) ,@body))))
+
+(defun call-with-sample (function)
+  (let ((path (merge-pathnames (format nil "tuilisp-sqlite-~D-~D é.db" (get-universal-time)
+                                       (random 1000000 (make-random-state t)))
+                               (uiop:temporary-directory))))
+    (unwind-protect
+         (progn
+           (uiop:run-program (list (find-sqlite3) "-batch" (uiop:native-namestring path))
+                             :input (asdf:system-relative-pathname "tuilisp-sqlite"
+                                                                   "sample/sample.sql")
+                             :external-format :utf-8)
+           (funcall function (uiop:native-namestring path)))
+      (uiop:delete-file-if-exists path))))
+
+(test sqlite-reading
+  (with-sample (file)
+    (let ((database (open-sqlite3 file)))
+      (is (equal '(("authors" . :table) ("books" . :table) ("sales" . :table)
+                   ("best_sellers" . :view))
+                 (db-objects database)))
+      (let ((result (db-rows database "books" 100)))
+        (is (= 7 (length (result-rows result))))
+        (is (eq :null (sixth (first (result-rows result)))))
+        (is (equal "" (sixth (second (result-rows result)))))
+        (is (find (code-char 10) (sixth (third (result-rows result)))))
+        (is (equal "ノルウェイの森" (third (fourth (result-rows result))))))
+      (is (= 1200 (db-row-count database "sales")))
+      (is (result-truncated-p (db-rows database "sales" 50)))
+      (is (= 6 (length (db-schema database "books"))))
+      (is (equal '("中 'x'") (first (result-rows (db-query database "select '中 ''x'''" 5)))))
+      (is (null (result-rows (db-query database "select 1 where 0" 5))))
+      (is (result-rows (db-query database "explain query plan select * from books" 50)))
+      (signals database-error (db-query database "select * from nowhere" 5)))))
+
+(test sqlite-read-only-cannot-be-bypassed
+  (with-sample (file)
+    (let ((database (open-sqlite3 file))
+          (other (concatenate 'string file ".copy")))
+      (dolist (sql (list "delete from sales"
+                         "with a as (select 1) delete from sales"
+                         (format nil "attach '~A' as x" other)
+                         (format nil "vacuum into '~A'" other)
+                         "pragma journal_mode=wal"
+                         (format nil ".output ~A" other)
+                         "select writefile('x', 'y')"
+                         "select load_extension('x')"))
+        (signals database-error (db-query database sql 5)))
+      (is (not (probe-file (uiop:parse-native-namestring other))))
+      (is (= 1200 (db-row-count database "sales"))))))
+
+(test sqlite-writing
+  (with-sample (file)
+    (let ((database (open-sqlite3 file :read-only nil))
+          (other (concatenate 'string file ".copy")))
+      (db-query database "delete from sales" 5)
+      (is (= 0 (db-row-count database "sales")))
+      (is (equal '("id" "book_id" "sold_on" "quantity")
+                 (result-columns (db-rows database "sales" 5))))
+      ;; even a writable database may not reach other files
+      (signals database-error (db-query database (format nil "vacuum into '~A'" other) 5))
+      (is (not (probe-file (uiop:parse-native-namestring other)))))))
+
+(test sqlite-limits-and-failures
+  (signals database-error (open-sqlite3 "no-such-file.db"))
+  (with-sample (file)
+    (signals database-error (open-sqlite3 file :program "no-such-sqlite3"))
+    (signals database-error
+      (open-sqlite3 (uiop:native-namestring
+                     (asdf:system-relative-pathname "tuilisp-sqlite" "sample/sample.sql"))))
+    (let ((database (open-sqlite3 file)))
+      (is (= 10 (length (result-rows
+                         (db-query database "with recursive c(n) as (select 1 union all select n+1 from c) select n from c" 10)))))
+      (let ((tuilisp-sqlite::*timeout* 1))
+        (signals database-error
+          (db-query database "with recursive c(n) as (select 1 union all select n+1 from c) select count(*) from c" 10))))))

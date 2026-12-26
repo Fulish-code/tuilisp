@@ -1,0 +1,169 @@
+;;;; apps/sqlite-explorer/src/input.lisp
+;;;;
+;;;; A one-line text input: its state, the keys that edit it, a history, and the widget that draws
+;;;; it. It depends only on TUILISP, so that it can move into the library.
+;;;;
+;;;; The cursor and the scroll count grapheme clusters, not characters or columns: a wide or a
+;;;; combined character is one step, and is never cut in half at either edge.
+
+(in-package #:tuilisp-sqlite)
+
+(defstruct (input-state (:constructor %make-input-state))
+  (graphemes '())                       ; the text, as a list of grapheme clusters
+  (cursor 0)                            ; graphemes before the cursor
+  (scroll 0)                            ; graphemes hidden on the left
+  (history '())                         ; submitted lines, newest first
+  (history-index nil)                   ; which history entry is shown, or NIL for the draft
+  (draft ""))
+
+(defun input-state-text (state)
+  (format nil "~{~A~}" (input-state-graphemes state)))
+
+(defun clean-text (text)
+  "TEXT with line breaks and tabs made into spaces and the other control characters removed."
+  (let ((crlf (coerce (list (code-char 13) (code-char 10)) 'string)))
+    (loop for found = (search crlf text)
+          while found
+          do (setf text (concatenate 'string (subseq text 0 found) " " (subseq text (+ found 2))))))
+  (with-output-to-string (out)
+    (loop for char across text
+          for code = (char-code char)
+          do (cond ((member code '(9 10 13)) (write-char #\Space out))
+                   ((or (< code 32) (<= 127 code 159)))
+                   (t (write-char char out))))))
+
+(defun input-set-text (state text)
+  "Replace the text of STATE, leaving the cursor at its end."
+  (setf (input-state-graphemes state) (string-graphemes (clean-text text))
+        (input-state-cursor state) (length (input-state-graphemes state))
+        (input-state-scroll state) 0)
+  state)
+
+(defun make-input-state (&key (text "") history)
+  (input-set-text (%make-input-state :history history) text))
+
+(defun input-replace (state start end text)
+  "Put TEXT in place of the graphemes from START to END and leave the cursor after it."
+  (let* ((graphemes (input-state-graphemes state))
+         (before (format nil "~{~A~}~A" (subseq graphemes 0 start) text))
+         (after (format nil "~{~A~}" (nthcdr end graphemes))))
+    ;; The inserted text may join its neighbours into one cluster, so segment again.
+    (setf (input-state-graphemes state) (string-graphemes (concatenate 'string before after))
+          (input-state-cursor state) (min (length (string-graphemes before))
+                                          (length (input-state-graphemes state)))))
+  state)
+
+(defun input-insert (state text)
+  "Insert TEXT at the cursor."
+  (let ((cursor (input-state-cursor state)))
+    (input-replace state cursor cursor (clean-text text))))
+
+(defun word-boundary (state direction)
+  "Where the cursor goes when it moves a word to the left (-1) or to the right (1)."
+  (let ((graphemes (coerce (input-state-graphemes state) 'vector))
+        (position (input-state-cursor state)))
+    (flet ((space-p (index) (string= (svref graphemes index) " ")))
+      (if (minusp direction)
+          (progn
+            (loop while (and (plusp position) (space-p (1- position))) do (decf position))
+            (loop while (and (plusp position) (not (space-p (1- position)))) do (decf position)))
+          (progn
+            (loop while (and (< position (length graphemes)) (space-p position)) do (incf position))
+            (loop while (and (< position (length graphemes)) (not (space-p position)))
+                  do (incf position)))))
+    position))
+
+(defun input-history-move (state step)
+  "Show the entry STEP older (or newer, if negative) than the one shown."
+  (let* ((history (input-state-history state))
+         (index (+ (or (input-state-history-index state) -1) step)))
+    (cond ((or (< index -1) (>= index (length history))))
+          (t (when (null (input-state-history-index state))
+               (setf (input-state-draft state) (input-state-text state)))
+             (input-set-text state (if (= index -1) (input-state-draft state) (nth index history)))
+             (setf (input-state-history-index state) (if (= index -1) nil index))))))
+
+(defun input-submit (state)
+  "Remember the text in the history and return it."
+  (let ((text (input-state-text state)))
+    (when (and (plusp (length (string-trim " " text)))
+               (not (equal text (first (input-state-history state)))))
+      (push text (input-state-history state)))
+    (setf (input-state-history-index state) nil)
+    text))
+
+(defun input-handle-event (state event)
+  "Edit STATE as EVENT, a key or a paste, says. Returns :SUBMIT for Enter (the line is then in the
+history), T if the event was used and NIL if it was not."
+  (cond ((paste-event-p event) (input-insert state (paste-event-text event)) t)
+        ((or (not (key-event-p event)) (eq (key-event-kind event) :release)) nil)
+        (t (let ((code (key-event-code event))
+                 (cursor (input-state-cursor state))
+                 (end (length (input-state-graphemes state))))
+             (flet ((move (position)
+                      (setf (input-state-cursor state) (max 0 (min end position)))
+                      t)
+                    (erase (start stop)
+                      (input-replace state start stop "")
+                      t))
+               (cond ((key-event-matches-p event :enter) (input-submit state) :submit)
+                     ((key-event-matches-p event :left :control) (move (word-boundary state -1)))
+                     ((key-event-matches-p event :right :control) (move (word-boundary state 1)))
+                     ((key-event-matches-p event :left) (move (1- cursor)))
+                     ((key-event-matches-p event :right) (move (1+ cursor)))
+                     ((or (key-event-matches-p event :home)
+                          (key-event-matches-p event #\a :control))
+                      (move 0))
+                     ((or (key-event-matches-p event :end)
+                          (key-event-matches-p event #\e :control))
+                      (move end))
+                     ((key-event-matches-p event :backspace) (erase (max 0 (1- cursor)) cursor))
+                     ((key-event-matches-p event :delete) (erase cursor (min end (1+ cursor))))
+                     ((key-event-matches-p event #\u :control) (erase 0 cursor))
+                     ((key-event-matches-p event #\k :control) (erase cursor end))
+                     ((key-event-matches-p event #\w :control)
+                      (erase (word-boundary state -1) cursor))
+                     ((key-event-matches-p event :up) (input-history-move state 1) t)
+                     ((key-event-matches-p event :down) (input-history-move state -1) t)
+                     ((and (characterp code)
+                           (not (intersection (key-modifier-names (key-event-modifiers event))
+                                              '(:control :alt))))
+                      (input-insert state (string code))
+                      t)
+                     (t nil)))))))
+
+;;; Drawing
+
+(defun graphemes-width (graphemes)
+  (loop for grapheme in graphemes sum (string-cell-width grapheme)))
+
+(defun input-fit-scroll (state width)
+  "Move the scroll of STATE so that the cursor is within WIDTH columns, and no further left than
+the text needs."
+  (let* ((graphemes (input-state-graphemes state))
+         (cursor (input-state-cursor state))
+         (scroll (min (input-state-scroll state) cursor)))
+    (flet ((before-cursor () (graphemes-width (subseq graphemes scroll cursor))))
+      ;; one column is kept for the cursor itself
+      (loop while (and (< scroll cursor) (> (before-cursor) (max 0 (1- width))))
+            do (incf scroll))
+      (loop while (and (plusp scroll)
+                       (< (graphemes-width (nthcdr (1- scroll) graphemes)) width))
+            do (decf scroll)))
+    (setf (input-state-scroll state) scroll)))
+
+(define-widget text-input
+    ((state nil)
+     (style (style)))
+  (:render (area buffer)
+    (unless (rect-empty-p area)
+      (input-fit-scroll state (rect-width area))
+      (buffer-set-stringn buffer (rect-x area) (rect-y area)
+                          (format nil "~{~A~}" (nthcdr (input-state-scroll state)
+                                                       (input-state-graphemes state)))
+                          (rect-width area) style))))
+
+(defun input-cursor-column (state)
+  "The column of the cursor inside the area where STATE was last drawn."
+  (graphemes-width (subseq (input-state-graphemes state)
+                           (input-state-scroll state) (input-state-cursor state))))
