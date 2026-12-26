@@ -162,6 +162,15 @@
     (is (equal "" (repl-text repl)))
     (is (eq :quit (press repl #\d :control)))))
 
+(test ctrl-home-and-end-go-to-the-ends-of-the-whole-input
+  (let ((repl (new-repl)))
+    (repl-set-text repl (format nil "ab~%cd"))
+    (press repl :home :control)
+    (press repl #\x)
+    (press repl :end :control)
+    (press repl #\y)
+    (is (equal (format nil "xab~%cdy") (repl-text repl)))))
+
 (test a-paste-keeps-its-lines-and-loses-control-characters
   (let ((repl (new-repl)))
     (repl-handle-event repl (paste-event (format nil "(a~C~%~Cb~C)" #\Return #\Tab (code-char 27))))

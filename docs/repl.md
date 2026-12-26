@@ -39,6 +39,7 @@ It needs a real terminal; the `*inferior-lisp*` buffer of an editor is not one.
 | Ctrl+P, Ctrl+N | history |
 | Ctrl+A, Ctrl+E, Home, End | start and end of the line |
 | Ctrl+Left, Ctrl+Right | move by words |
+| Ctrl+Home, Ctrl+End | start and end of the whole input |
 | Ctrl+W, Ctrl+U, Ctrl+K | erase a word, to the start, to the end |
 | PageUp, PageDown | scroll |
 | Ctrl+C | interrupt the evaluation, or clear the input |

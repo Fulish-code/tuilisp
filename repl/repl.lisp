@@ -315,6 +315,8 @@ Ctrl+D       leave
                    ((key :right :control) (move (word-position text cursor 1)))
                    ((key :left) (move (previous-position text cursor)))
                    ((key :right) (move (next-position text cursor)))
+                   ((key :home :control) (move 0))
+                   ((key :end :control) (move (length text)))
                    ((or (key :home) (key #\a :control)) (move (line-start text cursor)))
                    ((or (key :end) (key #\e :control)) (move (line-end text cursor)))
                    ((key :backspace) (erase (previous-position text cursor) cursor))
