@@ -37,6 +37,7 @@ It needs a real terminal; the `*inferior-lisp*` buffer of an editor is not one.
 | Tab | complete the symbol before the cursor |
 | Up, Down | move between the lines of the input, then through the history |
 | Ctrl+P, Ctrl+N | history |
+| Ctrl+R | the previous input that contains what is typed; press again for older ones |
 | Ctrl+A, Ctrl+E, Home, End | start and end of the line |
 | Ctrl+Left, Ctrl+Right | move by words |
 | Ctrl+Home, Ctrl+End | start and end of the whole input |

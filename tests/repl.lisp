@@ -139,6 +139,22 @@
     (press repl :down)
     (is (equal "dra" (repl-text repl)))))
 
+(test ctrl-r-searches-the-history
+  (let ((repl (new-repl)))
+    (type-in repl (format nil "(list 1)~%(+ 2 2)~%(LIST 3)~%"))
+    (repl-set-text repl "list")
+    (press repl #\r :control)
+    (is (equal "(LIST 3)" (repl-text repl)))
+    (press repl #\r :control)
+    (is (equal "(list 1)" (repl-text repl)))
+    (press repl #\r :control)
+    (is (equal "(list 1)" (repl-text repl)))
+    ;; Down goes back towards what was being typed
+    (press repl :down)
+    (press repl :down)
+    (press repl :down)
+    (is (equal "list" (repl-text repl)))))
+
 (test up-and-down-move-between-the-lines-of-the-input
   (let ((repl (new-repl)))
     (repl-set-text repl (format nil "abc~%de"))

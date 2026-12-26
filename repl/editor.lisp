@@ -124,6 +124,21 @@ characters removed."
       (setf (editor-history-index editor) (if (= index -1) nil index)))
     editor))
 
+(defun editor-history-search (editor pattern)
+  "Show the next entry older than the one shown that contains PATTERN, ignoring case. False if
+there is none."
+  (let* ((history (editor-history editor))
+         (index (position-if (lambda (entry) (search pattern entry :test #'char-equal))
+                             history
+                             :start (min (length history)
+                                         (1+ (or (editor-history-index editor) -1))))))
+    (when index
+      (unless (editor-history-index editor)
+        (setf (editor-draft editor) (editor-text editor)))
+      (editor-set-text editor (nth index history))
+      (setf (editor-history-index editor) index)
+      t)))
+
 (defun editor-remember (editor text)
   "Add TEXT to the history."
   (unless (equal text (first (editor-history editor)))

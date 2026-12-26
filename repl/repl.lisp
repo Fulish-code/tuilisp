@@ -24,6 +24,7 @@
   (hint nil)                            ; a message shown in the status line
   (cursor nil)                          ; where the last view drew the cursor
   (history-file nil)
+  (search nil)                          ; what Ctrl+R looks for, while it is pressed again and again
   ;; How an input is run; an application that evaluates in another thread replaces these.
   (evaluator nil)                       ; (FUNCALL evaluator REPL STRING)
   (interrupter nil)                     ; (FUNCALL interrupter REPL)
@@ -211,6 +212,7 @@ read is ignored. Returns REPL."
 Ctrl+O       new line (also Ctrl+J and Alt+Enter)
 Tab          complete a symbol
 Up, Down     move between lines, then through the history (also Ctrl+P, Ctrl+N)
+Ctrl+R       search the history for what is typed
 PageUp/Down  scroll
 Ctrl+C       interrupt the evaluation, or clear the input
 Ctrl+L       clear the screen
@@ -277,6 +279,15 @@ Ctrl+D       leave
   (setf (repl-scroll repl) (max 0 (+ (repl-scroll repl) rows)))
   t)
 
+(defun search-history (repl)
+  "What Ctrl+R does: show an older input that contains what was typed before the first Ctrl+R."
+  (let* ((editor (repl-editor repl))
+         (pattern (or (repl-search repl) (editor-text editor))))
+    (setf (repl-search repl) pattern)
+    (unless (editor-history-search editor pattern)
+      (setf (repl-hint repl) (format nil "No older input with ~S" pattern)))
+    t))
+
 (defun handle-key (repl event)
   (let* ((editor (repl-editor repl))
          (text (editor-text editor))
@@ -290,6 +301,8 @@ Ctrl+D       leave
             ((key :page-down) (scroll-by repl (- (repl-page repl))))
             (t
              (setf (repl-scroll repl) 0)
+             (unless (key #\r :control)
+               (setf (repl-search repl) nil))
              (cond ((or (key :enter :alt) (key #\o :control) (key #\j :control)) (new-line repl))
                    ((key :enter) (submit repl))
                    ((key :tab) (complete repl))
@@ -309,6 +322,7 @@ Ctrl+D       leave
                    ((key :down) (unless (editor-move-line editor 1)
                                   (editor-history-move editor -1))
                     t)
+                   ((key #\r :control) (search-history repl))
                    ((key #\p :control) (editor-history-move editor 1) t)
                    ((key #\n :control) (editor-history-move editor -1) t)
                    ((key :left :control) (move (word-position text cursor -1)))
