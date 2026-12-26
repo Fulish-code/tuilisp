@@ -67,6 +67,24 @@ parentheses count as complete, so that the reader reports them."
          (or (null open)
              (> (count #\) text) (count #\( text))))))
 
+(defun matching-paren (text cursor)
+  "The positions of the pair of parentheses at CURSOR (the one just closed before it, or the one
+that opens at it), as two values, or NIL."
+  (flet ((opener (close)
+           ;; the parenthesis that the ")" at CLOSE closes, unless it is inside something else
+           (multiple-value-bind (open unfinished) (scan-text (subseq text 0 close))
+             (and (null unfinished) (first open)))))
+    (when (<= (length text) 4000)       ; looked at on every frame
+      (cond ((and (plusp cursor) (char= (char text (1- cursor)) #\)))
+             (let ((open (opener (1- cursor))))
+               (when open (values open (1- cursor)))))
+            ((and (< cursor (length text)) (char= (char text cursor) #\())
+             (loop for close = (position #\) text :start (1+ cursor))
+                     then (position #\) text :start (1+ close))
+                   while close
+                   do (when (eql (opener close) cursor)
+                        (return (values cursor close)))))))))
+
 ;;; Indentation
 
 (defparameter *body-operators*

@@ -228,6 +228,25 @@
     (dotimes (i 20) (press repl :page-up))
     (is (equal "CL-USER> (dotimes (i" (first (screen repl 20 5))))))
 
+(test the-parenthesis-at-the-cursor-and-its-partner-are-found
+  (flet ((pair (text cursor) (multiple-value-list (tuilisp-repl::matching-paren text cursor))))
+    (is (equal '(0 6) (pair "(a (b))" 7)))
+    (is (equal '(3 5) (pair "(a (b))" 3)))
+    (is (equal '(nil) (pair "\"()\"" 3)))
+    (is (equal '(nil) (pair "#\\)" 3)))
+    (is (equal '(nil) (pair "a)" 2)))))
+
+(test the-view-marks-the-matching-parentheses
+  (let ((repl (new-repl))
+        (buffer (buffer (rect 0 0 30 4))))
+    (repl-set-text repl "(list 1)")
+    (render (make-repl-view :repl repl) (rect 0 0 30 4) buffer)
+    ;; the prompt takes nine columns
+    (flet ((yellow-p (x) (equal (cell-fg (buffer-cell buffer x 0)) :yellow)))
+      (is-true (yellow-p 9))
+      (is-true (yellow-p 16))
+      (is-false (yellow-p 10)))))
+
 (test a-long-input-wraps-and-small-areas-do-not-fail
   (let ((repl (new-repl)))
     (repl-set-text repl (make-string 30 :initial-element #\a))
