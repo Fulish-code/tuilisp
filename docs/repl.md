@@ -75,6 +75,9 @@ of its own.
 and `repl-transcript`, `repl-history`, `repl-text`, `repl-set-text`, `repl-package` and
 `repl-clear` read and change it.
 
+`examples/live.lisp` is a whole application built this way: a REPL beside a panel that you redefine
+while it runs.
+
 ## Limits
 
 - What threads that you start yourself write to `*standard-output*` goes straight to the terminal,
