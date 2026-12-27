@@ -386,3 +386,11 @@
                  (setf status (tuilisp-sqlite::main '("--help"))))))
     (is (eql 0 status))
     (is (search "--limit ROWS" text))))
+
+(test a-query-can-be-given-on-the-command-line
+  (is (equal '("a.db" :query "select 1")
+             (tuilisp-sqlite::parse-arguments '("--query" "select 1" "a.db"))))
+  (let ((state (tuilisp-sqlite::open-explorer (make-instance 'memory-database :name "shop.db")
+                                              :query "select 42")))
+    (is (search "Query result" (screen state 70 16)))
+    (is (search "42" (screen state 70 16)))))
