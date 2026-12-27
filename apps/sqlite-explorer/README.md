@@ -44,6 +44,7 @@ From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite
 | Tables and results | `1` data, `2` schema, `r` reload, `:` go to the SQL line, `?` show the keys, `q` quit |
 | Tables | Up/Down choose a table, Enter goes to its rows |
 | Results | Enter shows the whole value of the cell, with its line breaks; Esc closes it |
+| Results | `0` and `$` go to the first and the last column |
 | Results | `v` shows the whole row, one column under the other |
 | Results | `o` orders the rows that were read by the selected column: ascending, descending, as read |
 | Schema | the columns, then the SQL of the table or view, of its indexes and of its triggers |

@@ -372,3 +372,10 @@
   (let ((state (memory-explorer)))
     (send state :enter :right)
     (is (search "col 2/4" (screen state 80 16)))))
+
+(test zero-and-dollar-go-to-the-ends-of-a-row
+  (let ((state (memory-explorer)))
+    (send state :enter #\$)
+    (is (search "col 4/4" (screen state 80 16)))
+    (send state #\0)
+    (is (search "col 1/4" (screen state 80 16)))))

@@ -237,6 +237,8 @@ are exported to EXPORT-DIRECTORY, the current directory if it is NIL."
                (:home (move-row explorer (- (length (result-rows (explorer-result explorer))))))
                (:end (move-row explorer (length (result-rows (explorer-result explorer)))))
                (:enter (unless schema (open-cell explorer)))
+               (#\0 (unless schema (move-column explorer (- (length (result-columns (explorer-result explorer)))))))
+               (#\$ (unless schema (move-column explorer (length (result-columns (explorer-result explorer))))))
                (#\v (unless schema (open-row explorer)))
                (#\o (unless schema (sort-by-column explorer)))
                (#\e (unless schema (export-result explorer)))

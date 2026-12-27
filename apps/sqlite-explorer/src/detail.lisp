@@ -68,6 +68,7 @@ In the results
 arrows or hjkl   move
 PageUp/PageDown  a page
 Home, End        first and last row
+0, $             first and last column
 Enter            the whole value of the cell
 v                the whole row
 o                order by the column: up, down, as read
