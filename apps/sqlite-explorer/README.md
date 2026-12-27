@@ -50,6 +50,7 @@ From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite
 | Results | Enter shows the whole value of the cell, with its line breaks; Esc closes it |
 | Results | `0` and `$` go to the first and the last column |
 | Results | `v` shows the whole row, one column under the other |
+| Results | `/` keeps the rows that hold a text, in any column and any case; Enter keeps it, Esc clears it |
 | Results | `o` orders the rows that were read by the selected column: ascending, descending, as read |
 | Schema | the columns, then the SQL of the table or view, of its indexes and of its triggers |
 | Results | `e` writes the rows to a new CSV file in the current directory |

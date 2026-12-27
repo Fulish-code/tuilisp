@@ -1,6 +1,6 @@
 ;;;; apps/sqlite-explorer/src/sort.lisp
 ;;;;
-;;;; Ordering the rows that were read, without asking the database again.
+;;;; Filtering and ordering the rows that were read, without asking the database again.
 
 (in-package #:tuilisp-sqlite)
 
@@ -23,6 +23,38 @@
         ((consp b) nil)
         (t (and (string< a b) t))))
 
+(defun row-matches-p (row text)
+  "True if TEXT, in any case, is part of a value of ROW."
+  (some (lambda (value)
+          (search text (if (eq value :null) "NULL" (value-text value)) :test #'char-equal))
+        row))
+
+(defun arrange-rows (explorer)
+  "Show the rows that were read as the filter and the order say."
+  (let* ((result (explorer-result explorer))
+         (text (input-state-text (explorer-filter explorer)))
+         (sort (explorer-sort explorer))
+         (rows (if (string= text "")
+                   (explorer-unsorted explorer)
+                   (remove-if-not (lambda (row) (row-matches-p row text))
+                                  (explorer-unsorted explorer)))))
+    (setf (result-rows result)
+          (if sort
+              (stable-sort (copy-list rows)
+                           (if (eq (cdr sort) :descending)
+                               (lambda (a b) (value< b a))
+                               #'value<)
+                           :key (lambda (row) (nth (car sort) row)))
+              rows))
+    (table-state-select (explorer-table-state explorer) (and (result-rows result) 0))))
+
+(defun filter-rows (explorer)
+  "Arrange the rows again after the filter changed, and say how many are left."
+  (arrange-rows explorer)
+  (setf (explorer-status explorer)
+        (format nil "~D of ~D rows match" (length (result-rows (explorer-result explorer)))
+                (length (explorer-unsorted explorer)))))
+
 (defun sort-by-column (explorer)
   "Order the rows by the selected column: ascending, then descending, then as they were read."
   (let ((column (explorer-column explorer))
@@ -30,23 +62,15 @@
     (when (result-rows result)
       (let* ((old (explorer-sort explorer))
              (new (cond ((not (eql (car old) column)) (cons column :ascending))
-                        ((eq (cdr old) :ascending) (cons column :descending))))
-             (order (if (eq (cdr new) :descending)
-                        (lambda (a b) (value< b a))
-                        #'value<)))
-        (setf (explorer-sort explorer) new
-              (result-rows result)
-              (if new
-                  (stable-sort (copy-list (explorer-unsorted explorer)) order
-                               :key (lambda (row) (nth column row)))
-                  (explorer-unsorted explorer)))
+                        ((eq (cdr old) :ascending) (cons column :descending)))))
+        (setf (explorer-sort explorer) new)
+        (arrange-rows explorer)
         ;; room for the arrow next to the name
         (when new
           (let ((name (nth column (result-columns result))))
             (setf (nth column (explorer-widths explorer))
                   (max (nth column (explorer-widths explorer))
                        (min (+ 2 (string-width (printable name))) +max-column-width+)))))
-        (table-state-select (explorer-table-state explorer) 0)
         (setf (explorer-status explorer)
               (format nil "~:[Rows as read~;Ordered by ~:*~A~]~:[~; (only the rows read)~]"
                       (and new (printable (nth column (result-columns result))))

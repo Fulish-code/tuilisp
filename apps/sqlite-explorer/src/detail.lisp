@@ -71,6 +71,7 @@ Home, End        first and last row
 0, $             first and last column
 Enter            the whole value of the cell
 v                the whole row
+/                filter the rows
 o                order by the column: up, down, as read
 e                export to a CSV file
 Esc              back to the tables

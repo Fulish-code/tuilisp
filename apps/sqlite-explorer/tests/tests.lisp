@@ -410,3 +410,16 @@
   (is (equal '("a.db" :history nil) (tuilisp-sqlite::parse-arguments '("--no-history" "a.db"))))
   (is (equal '("a.db" :history "h") (tuilisp-sqlite::parse-arguments '("--history" "h" "a.db"))))
   (is (null (tuilisp-sqlite::history-file nil))))
+
+(test slash-filters-the-rows-that-were-read
+  (let ((state (memory-explorer)))
+    (send state :enter #\/ #\T #\W #\O)
+    (is (search "1 of 2 rows match" (screen state 80 16)))
+    (is (not (search "books one" (screen state 80 16))))
+    (send state :enter #\o)
+    (is (search "(filter: TWO)" (screen state 80 16)))
+    (is (not (search "books one" (screen state 80 16))))
+    (send state #\/ #\z)
+    (is (search "0 of 2 rows match" (screen state 80 16)))
+    (send state :escape)
+    (is (search "books one" (screen state 80 16)))))
