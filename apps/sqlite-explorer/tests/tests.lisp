@@ -405,3 +405,8 @@
            (tuilisp-sqlite::write-history file '("three" "two" "one") 2)
            (is (equal '("three" "two") (tuilisp-sqlite::read-history file))))
       (uiop:delete-file-if-exists file))))
+
+(test the-history-options-are-read
+  (is (equal '("a.db" :history nil) (tuilisp-sqlite::parse-arguments '("--no-history" "a.db"))))
+  (is (equal '("a.db" :history "h") (tuilisp-sqlite::parse-arguments '("--history" "h" "a.db"))))
+  (is (null (tuilisp-sqlite::history-file nil))))

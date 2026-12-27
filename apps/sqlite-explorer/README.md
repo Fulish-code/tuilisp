@@ -33,6 +33,8 @@ In PowerShell, make the sample with
 | `--sqlite3 PROGRAM` | The sqlite3 to run. |
 | `--limit ROWS` | The most rows of a result that are shown (500). |
 | `--query SQL` | Run a statement as soon as it opens. |
+| `--history FILE` | Where the SQL you run is remembered for the next time. |
+| `--no-history` | Do not remember it. |
 | `--help` | Say what the options are and leave. |
 
 From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite")`, then
@@ -53,6 +55,9 @@ From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite
 | Results | `e` writes the rows to a new CSV file in the current directory |
 | Results and schema | Arrows (or `h` `j` `k` `l`) move and scroll, PageUp/PageDown, Home/End, Esc back to the tables |
 | SQL line | Enter runs, Up/Down history, Left/Right (Ctrl: by word), Home/End or Ctrl+A/E, Ctrl+U/K/W erase, Esc leaves |
+
+The SQL you run is kept in `tuilisp/sqlite-history` under your XDG data directory, the newest 500
+lines. Use `--no-history` if statements may hold something private.
 
 ## Safety
 
