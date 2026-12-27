@@ -217,7 +217,23 @@ PageUp/Down  scroll
 Ctrl+C       interrupt the evaluation, or clear the input
 Ctrl+L       clear the screen
 Ctrl+D       leave
+:load FILE   load a Lisp file
 :help :clear :quit")
+
+(defun command-argument (text name)
+  "What follows the command NAME in TEXT, or NIL if TEXT is not that command with an argument."
+  (let ((length (length name)))
+    (and (< length (length text))
+         (string-equal name text :end2 length)
+         (whitespace-char-p (char text length))
+         (string-trim '(#\Space #\Tab #\Newline) (subseq text length)))))
+
+(defun command-form (text)
+  "The form that the command TEXT stands for, or TEXT itself if it is not a command."
+  (let (argument)
+    (cond ((setf argument (command-argument text ":load"))
+           (format nil "(load ~S)" (string-trim "\"" argument)))
+          (t text))))
 
 (defun submit (repl)
   "What Enter does. Returns :QUIT or T."
@@ -243,7 +259,7 @@ Ctrl+D       leave
                (error (condition)
                  (setf (repl-history-file repl) nil)
                  (repl-print repl :error (format nil "History not saved: ~A" condition)))))
-           (repl-evaluate repl trimmed)
+           (repl-evaluate repl (command-form trimmed))
            t)
           (t (new-line repl)))))
 

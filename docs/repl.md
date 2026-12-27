@@ -47,7 +47,7 @@ It needs a real terminal; the `*inferior-lisp*` buffer of an editor is not one.
 | Ctrl+L | clear the screen |
 | Ctrl+D | leave |
 
-`:help`, `:clear` and `:quit` work as commands. `*`, `**`, `+`, `/`, `-` and `*package*` work as in
+`:help`, `:clear` and `:quit` work as commands, and `:load FILE` loads a Lisp file. `*`, `**`, `+`, `/`, `-` and `*package*` work as in
 any REPL.
 
 ## Inside your own application

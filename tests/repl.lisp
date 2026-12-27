@@ -268,3 +268,12 @@
            (is (equal (repl-history repl)
                       (repl-history (repl-load-history (new-repl) file)))))
       (when (probe-file file) (delete-file file)))))
+
+(test load-reads-a-file-named-after-the-command
+  (let ((repl (new-repl)))
+    (is (equal "(load \"a file.lisp\")" (tuilisp-repl::command-form ":load a file.lisp")))
+    (is (equal "(load \"a.lisp\")" (tuilisp-repl::command-form ":load \"a.lisp\"")))
+    (is (equal ":loaded" (tuilisp-repl::command-form ":loaded")))
+    (type-in repl ":load no-such-file.lisp")
+    (press repl :enter)
+    (is (find :error (output repl) :key #'first))))
