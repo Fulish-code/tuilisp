@@ -54,6 +54,24 @@ Multiline editing with indentation, completion, history, output that appears as 
 Ctrl+C to stop an endless loop. It is also a widget you can put inside your own application: see
 [the REPL](docs/repl.md).
 
+### Change the interface while it runs
+
+<img src="docs/images/live.gif" width="920"
+     alt="A REPL on the left and a panel on the right: setting variables and redefining the function that draws the panel changes it at once, and an error is shown in the panel while the program keeps running">
+
+This is why Lisp: the program you are typing into is the program you are changing. Set a variable or
+redefine the function that draws the panel, and the next frame shows it, with no rebuild and no
+restart; a mistake is shown in the panel and the prompt stays.
+
+```lisp
+(ql:quickload "tuilisp-repl")
+(load "examples/live.lisp")
+(tuilisp-live:main)
+```
+
+The animation is drawn from the screens of [`examples/live.lisp`](examples/live.lisp) on the test
+backend, by `scripts/demo-frames.lisp` and `scripts/make-gif.py`.
+
 ## Screenshots
 
 <table>
