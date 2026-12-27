@@ -51,6 +51,8 @@ It needs a real terminal; the `*inferior-lisp*` buffer of an editor is not one.
 describes what a symbol names. `*`, `**`, `+`, `/`, `-` and `*package*` work as in
 any REPL.
 
+`:save FILE` writes what is on the transcript to a file; it never replaces one.
+
 ## Inside your own application
 
 `tuilisp-repl/core` is portable ANSI Common Lisp that depends only on `tuilisp`. A REPL is an

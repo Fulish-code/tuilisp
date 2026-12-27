@@ -291,3 +291,19 @@
     (type-in repl ":describe car")
     (press repl :enter)
     (is (search "CAR" (format nil "~{~A~}" (mapcar #'second (output repl)))))))
+
+(test save-writes-the-transcript-to-a-new-file
+  (let ((repl (new-repl))
+        (file (format nil "~Arepl-transcript-~D.txt"
+                      (namestring (uiop:temporary-directory)) (random 1000000000))))
+    (unwind-protect
+         (flet ((save ()
+                  (type-in repl (format nil ":save ~A" file))
+                  (press repl :enter)
+                  (car (last (output repl)))))
+           (repl-evaluate repl "(+ 40 2)")
+           (is (eq :note (first (save))))
+           (is (search "42" (uiop:read-file-string file)))
+           (is (eq :error (first (save)))))
+      (when (probe-file file)
+        (delete-file file)))))

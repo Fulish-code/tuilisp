@@ -220,6 +220,7 @@ Ctrl+D       leave
 :load FILE   load a Lisp file
 :describe X  what the symbol X names
 :time FORM   say how long a form takes and what it allocates
+:save FILE   write the transcript to a new file
 :help :clear :quit")
 
 (defun command-argument (text name)
@@ -241,6 +242,20 @@ Ctrl+D       leave
            (format nil "(describe '~A)" (string-left-trim "'" argument)))
           (t text))))
 
+(defun save-transcript (repl file)
+  "What :save does: write the transcript to FILE, which must not exist yet."
+  (handler-case
+      (let ((lines (repl-transcript repl)))
+        (with-open-file (out file :direction :output :if-exists nil :if-does-not-exist :create)
+          (if out
+              (dolist (line lines)
+                (write-line (cdr line) out))
+              (error "~A already exists" file)))
+        (repl-print repl :note (format nil "~D lines written to ~A" (length lines) file)))
+    (error (condition)
+      (repl-print repl :error (format nil "Not saved: ~A" condition))))
+  t)
+
 (defun submit (repl)
   "What Enter does. Returns :QUIT or T."
   (let* ((editor (repl-editor repl))
@@ -257,6 +272,10 @@ Ctrl+D       leave
            (repl-print repl :note *help*)
            (setf (repl-scroll repl) 0)
            t)
+          ((command-argument trimmed ":save")
+           (editor-remember editor trimmed)
+           (editor-set-text editor "")
+           (save-transcript repl (string-trim "\"" (command-argument trimmed ":save"))))
           ((complete-input-p text)
            (editor-remember editor trimmed)
            (editor-set-text editor "")
