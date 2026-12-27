@@ -307,3 +307,19 @@
            (is (eq :error (first (save)))))
       (when (probe-file file)
         (delete-file file)))))
+
+(test strings-and-comments-are-found
+  (flet ((regions (text) (tuilisp-repl::text-regions text)))
+    (is (equal '((:string 3 7)) (regions "(a \"b;\" c)")))
+    (is (equal '((:comment 2 5) (:string 6 8)) (regions (format nil "1 ; \"~%\"x"))))
+    (is (equal '((:comment 0 11)) (regions "#|a #|b|#|# c")))
+    (is (null (regions "#\\\" #\\;")))))
+
+(test strings-are-colored-in-the-input
+  (let ((repl (new-repl))
+        (buffer (buffer (rect 0 0 40 4))))
+    (type-in repl "(a \"b\")")
+    (render (make-repl-view :repl repl) (rect 0 0 40 4) buffer)
+    (let ((column (position #\" (first (tuilisp::buffer-row-strings buffer)))))
+      (is (eq :green (tuilisp::cell-fg (buffer-cell buffer column 0))))
+      (is (not (eq :green (tuilisp::cell-fg (buffer-cell buffer (1- column) 0))))))))

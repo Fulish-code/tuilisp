@@ -85,6 +85,41 @@ that opens at it), as two values, or NIL."
                    do (when (eql (opener close) cursor)
                         (return (values cursor close)))))))))
 
+;;; Coloring
+
+(defun text-regions (text)
+  "The strings and comments of TEXT, as a list of (KIND START END) in order, KIND being :STRING
+or :COMMENT. One that is not closed yet reaches the end of the text."
+  (let ((regions '())
+        (length (length text))
+        (i 0))
+    (labels ((at (j char) (and (< j length) (char= (char text j) char)))
+             (note (kind start end)
+               (push (list kind start (min end length)) regions)
+               (setf i end))
+             (string-end (from)
+               (loop for j from from below length
+                     do (cond ((at j #\\) (incf j))
+                              ((at j #\") (return (1+ j))))
+                     finally (return length)))
+             (comment-end (from)
+               (let ((depth 1))
+                 (loop for j from from below length
+                       do (cond ((and (at j #\|) (at (1+ j) #\#))
+                                 (incf j)
+                                 (when (zerop (decf depth)) (return (1+ j))))
+                                ((and (at j #\#) (at (1+ j) #\|))
+                                 (incf j)
+                                 (incf depth)))
+                       finally (return length)))))
+      (loop while (< i length)
+            do (cond ((at i #\\) (incf i 2))
+                     ((at i #\") (note :string i (string-end (1+ i))))
+                     ((at i #\;) (note :comment i (or (position #\Newline text :start i) length)))
+                     ((and (at i #\#) (at (1+ i) #\|)) (note :comment i (comment-end (+ i 2))))
+                     (t (incf i)))))
+    (nreverse regions)))
+
 ;;; Indentation
 
 (defparameter *body-operators*

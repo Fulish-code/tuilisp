@@ -122,6 +122,12 @@ PARTS (from INPUT-ROWS) start TOP rows below the top of AREA."
                                            (kind-style (car row))))
               (let ((text (editor-text (repl-editor repl)))
                     (shown (rect (rect-x area) (rect-y area) width height)))
+                (when (<= (length text) 4000) ; looked at on every frame
+                  (loop for (kind from to) in (text-regions text)
+                        do (highlight buffer shown input parts (- above-count first) from to
+                                      (if (eq kind :string)
+                                          (style :fg :green)
+                                          (style :fg :dark-gray)))))
                 (multiple-value-bind (open close)
                     (matching-paren text (editor-cursor (repl-editor repl)))
                   (when open
