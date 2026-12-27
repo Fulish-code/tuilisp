@@ -277,3 +277,10 @@
     (type-in repl ":load no-such-file.lisp")
     (press repl :enter)
     (is (find :error (output repl) :key #'first))))
+
+(test time-wraps-the-form-after-the-command
+  (let ((repl (new-repl)))
+    (is (equal "(time (+ 1 2))" (tuilisp-repl::command-form ":time (+ 1 2)")))
+    (type-in repl ":time (+ 1 2)")
+    (press repl :enter)
+    (is (member '(:value "3") (output repl) :test #'equal))))
