@@ -379,3 +379,10 @@
     (is (search "col 4/4" (screen state 80 16)))
     (send state #\0)
     (is (search "col 1/4" (screen state 80 16)))))
+
+(test help-explains-the-options
+  (let* ((status nil)
+         (text (with-output-to-string (*standard-output*)
+                 (setf status (tuilisp-sqlite::main '("--help"))))))
+    (is (eql 0 status))
+    (is (search "--limit ROWS" text))))

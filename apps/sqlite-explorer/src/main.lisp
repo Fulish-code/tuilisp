@@ -5,6 +5,16 @@
 (defparameter +usage+
   "Usage: sqlite-explorer [--write] [--sqlite3 PROGRAM] [--limit ROWS] DATABASE")
 
+(defparameter +help+
+  "Explore a SQLite database on the terminal.
+
+  --write            open it for writing (read-only by default)
+  --sqlite3 PROGRAM  the sqlite3 to run
+  --limit ROWS       the most rows of a result that are shown (500)
+  --help             say this and leave
+
+Press ? inside the explorer for the keys.")
+
 (defun parse-arguments (arguments)
   "The keyword arguments of RUN for the command line ARGUMENTS, or a string that says what is wrong."
   (let ((file nil)
@@ -34,7 +44,9 @@
   "The command line. Returns the exit status."
   (let ((parsed (parse-arguments arguments)))
     (handler-case
-        (cond ((stringp parsed) (format *error-output* "~&~A~%" parsed) 2)
+        (cond ((member "--help" arguments :test #'string=)
+               (format t "~&~A~%~%~A~%" +usage+ +help+) 0)
+              ((stringp parsed) (format *error-output* "~&~A~%" parsed) 2)
               (t (apply #'run parsed) 0))
       (database-error (condition)
         (format *error-output* "~&~A~%" condition)

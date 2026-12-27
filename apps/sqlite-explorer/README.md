@@ -32,6 +32,7 @@ In PowerShell, make the sample with
 | `--write` | Open the database for writing. It is read-only by default. |
 | `--sqlite3 PROGRAM` | The sqlite3 to run. |
 | `--limit ROWS` | The most rows of a result that are shown (500). |
+| `--help` | Say what the options are and leave. |
 
 From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite")`, then
 `(tuilisp-sqlite:run "bookshop.db")`.
