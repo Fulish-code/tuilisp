@@ -63,3 +63,22 @@
          (repl (repl :history-file nil :backend backend :events events)))
     (is (null (repl-busy-p repl)))
     (is (equal '("(+ 2 3)") (repl-history repl)))))
+
+(test the-live-example-follows-what-is-typed-at-its-prompt
+  (load (asdf:system-relative-pathname "tuilisp-repl" "examples/live.lisp"))
+  (let* ((backend (make-test-backend 100 22))
+         (app (tuilisp-app:start-app (intern "LIVE" "TUILISP-LIVE") :backend backend :refresh nil)))
+    (unwind-protect
+         (flet ((enter (text)
+                  (loop for char across text
+                        do (tuilisp-app:app-send app (key-event char) :wait t))
+                  (tuilisp-app:app-send app (key-event :enter) :wait t))
+                (shows (text)
+                  (search text (tuilisp-app:app-screen-string app))))
+           (is (shows "30%"))
+           (enter "(setf *value* 80)")
+           (is (shows "80%"))
+           (enter "(defun panel (frame area) (error \"broken\"))")
+           (is (shows "broken"))
+           (is (null (tuilisp-app:app-errors app))))
+      (tuilisp-app:stop-app app :force t))))
