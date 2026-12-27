@@ -353,7 +353,8 @@ selected column in view."
                       (and (eq (explorer-focus explorer) :results)
                            (eq (explorer-tab explorer) :data)
                            row name
-                           (format nil "row ~D, ~A = ~A" (1+ row) (printable name)
+                           (format nil "col ~D/~D  row ~D, ~A = ~A" (1+ (explorer-column explorer))
+                                   (length (result-columns result)) (1+ row) (printable name)
                                    (cell-text (nth (explorer-column explorer)
                                                    (nth row (result-rows result)))))))
               :style (style :fg :light-green)))))

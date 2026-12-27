@@ -367,3 +367,8 @@
       (let ((tuilisp-sqlite::*timeout* 1))
         (signals database-error
           (db-query database "with recursive c(n) as (select 1 union all select n+1 from c) select count(*) from c" 10))))))
+
+(test the-status-line-says-where-the-column-is
+  (let ((state (memory-explorer)))
+    (send state :enter :right)
+    (is (search "col 2/4" (screen state 80 16)))))
