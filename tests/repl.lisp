@@ -284,3 +284,10 @@
     (type-in repl ":time (+ 1 2)")
     (press repl :enter)
     (is (member '(:value "3") (output repl) :test #'equal))))
+
+(test describe-names-the-symbol-after-the-command
+  (let ((repl (new-repl)))
+    (is (equal "(describe 'car)" (tuilisp-repl::command-form ":describe 'car")))
+    (type-in repl ":describe car")
+    (press repl :enter)
+    (is (search "CAR" (format nil "~{~A~}" (mapcar #'second (output repl)))))))

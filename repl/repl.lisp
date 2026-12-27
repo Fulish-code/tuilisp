@@ -218,6 +218,7 @@ Ctrl+C       interrupt the evaluation, or clear the input
 Ctrl+L       clear the screen
 Ctrl+D       leave
 :load FILE   load a Lisp file
+:describe X  what the symbol X names
 :time FORM   say how long a form takes and what it allocates
 :help :clear :quit")
 
@@ -236,6 +237,8 @@ Ctrl+D       leave
            (format nil "(load ~S)" (string-trim "\"" argument)))
           ((setf argument (command-argument text ":time"))
            (format nil "(time ~A)" argument))
+          ((setf argument (command-argument text ":describe"))
+           (format nil "(describe '~A)" (string-left-trim "'" argument)))
           (t text))))
 
 (defun submit (repl)
