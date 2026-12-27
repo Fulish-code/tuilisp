@@ -394,3 +394,14 @@
                                               :query "select 42")))
     (is (search "Query result" (screen state 70 16)))
     (is (search "42" (screen state 70 16)))))
+
+(test the-history-is-written-and-read-again
+  (let ((file (merge-pathnames (format nil "tuilisp-history-~D" (random 1000000000
+                                                                         (make-random-state t)))
+                               (uiop:temporary-directory))))
+    (unwind-protect
+         (progn
+           (is (null (tuilisp-sqlite::read-history file)))
+           (tuilisp-sqlite::write-history file '("three" "two" "one") 2)
+           (is (equal '("three" "two") (tuilisp-sqlite::read-history file))))
+      (uiop:delete-file-if-exists file))))

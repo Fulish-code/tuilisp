@@ -132,6 +132,33 @@ history), T if the event was used and NIL if it was not."
                       t)
                      (t nil)))))))
 
+;;; Keeping the history between runs
+
+(defun read-history (file)
+  "The history kept in FILE, newest first; empty if it cannot be read."
+  (or (ignore-errors
+       (with-open-file (in file :external-format :utf-8 :if-does-not-exist nil)
+         (when in
+           (let ((lines '()))
+             (loop for line = (read-line in nil)
+                   while line
+                   do (let ((text (clean-text (string-right-trim '(#\Return) line))))
+                        (when (plusp (length text))
+                          (push text lines))))
+             lines))))
+      '()))
+
+(defun write-history (file history &optional (limit 500))
+  "Keep the newest LIMIT entries of HISTORY, newest first, in FILE. A file that cannot be written
+is not an error: the history is only a convenience."
+  (ignore-errors
+   (ensure-directories-exist file)
+   (with-open-file (out file :direction :output :external-format :utf-8
+                             :if-exists :supersede :if-does-not-exist :create)
+     (dolist (line (reverse (subseq history 0 (min limit (length history)))))
+       (write-line line out)))
+   t))
+
 ;;; Drawing
 
 (defun graphemes-width (graphemes)
