@@ -11502,7 +11502,145 @@ If the characters of PATTERN appear in STRING in order, a score, higher for a be
 as a second value the positions matched. Otherwise NIL. Letters that follow each other and letters
 that start a word score more.
 
+### Module `command-palette`
+
+A window where the name of a command is typed and picked: the list narrows as it is typed.
+
+#### `make-palette-state`
+
+*Function*
+
+```lisp
+(make-palette-state items &key (key (function identity)))
+```
+
+A new PALETTE-STATE over ITEMS. (KEY item) is the name that is shown and matched.
+
+#### `palette-handle-event`
+
+*Function*
+
+```lisp
+(palette-handle-event state event)
+```
+
+Type, move or choose, as EVENT says. Returns (VALUES :CHOOSE item) for Enter on a match,
+:CANCEL for Esc, T if EVENT was used and NIL if it was not.
+
+#### `palette-matches`
+
+*Function*
+
+```lisp
+(palette-matches state)
+```
+
+The commands that match what has been typed, best first.
+
+#### `palette-state`
+
+*Structure*
+
+What a COMMAND-PALETTE shows: the commands, the text typed and the one selected.
+
+#### `palette-state-input`
+
+*Function*
+
+```lisp
+(palette-state-input tuilisp-gen-reference::object)
+```
+
+The INPUT-STATE of what is typed.
+
+#### `palette-state-items`
+
+*Function*
+
+```lisp
+(palette-state-items tuilisp-gen-reference::object)
+```
+
+All the commands of a PALETTE-STATE.
+
+#### `palette-state-key`
+
+*Function*
+
+```lisp
+(palette-state-key tuilisp-gen-reference::object)
+```
+
+What gives the name of a command.
+
+#### `palette-state-list`
+
+*Function*
+
+```lisp
+(palette-state-list tuilisp-gen-reference::object)
+```
+
+The LIST-STATE of the selected match.
+
+#### `palette-state-p`
+
+*Function*
+
+```lisp
+(palette-state-p tuilisp-gen-reference::object)
+```
+
+True if OBJECT is a PALETTE-STATE.
+
 ### Other symbols
+
+#### `command-palette`
+
+*Class*
+
+A centered window with a line to type in and the commands that match it, drawn
+over a PALETTE-STATE.
+
+#### `command-palette-height`
+
+*Function*
+
+```lisp
+(command-palette-height &rest tuilisp-gen-reference::arguments)
+```
+
+The height constraint of a COMMAND-PALETTE.
+
+#### `command-palette-highlight-style`
+
+*Function*
+
+```lisp
+(command-palette-highlight-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the selected command.
+
+#### `command-palette-title`
+
+*Function*
+
+```lisp
+(command-palette-title &rest tuilisp-gen-reference::arguments)
+```
+
+The title of a COMMAND-PALETTE.
+
+#### `command-palette-width`
+
+*Function*
+
+```lisp
+(command-palette-width &rest tuilisp-gen-reference::arguments)
+```
+
+The width constraint of a COMMAND-PALETTE.
 
 #### `confirm`
 
@@ -11606,6 +11744,16 @@ What separates the hints of a KEY-HINTS.
 ```
 
 The style of the descriptions of a KEY-HINTS.
+
+#### `make-command-palette`
+
+*Function*
+
+```lisp
+(make-command-palette &rest tuilisp-gen-reference::arguments)
+```
+
+Make a command-palette widget. The keywords are its slots: title width height highlight-style.
 
 #### `make-confirm`
 
@@ -11876,7 +12024,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1190 entries.*
+*1205 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

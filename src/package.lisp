@@ -343,6 +343,12 @@
    ;; fuzzy matching
    #:fuzzy-match #:fuzzy-filter
 
+   ;; command palette
+   #:command-palette #:make-command-palette #:command-palette-title #:command-palette-width
+   #:command-palette-height #:command-palette-highlight-style #:palette-state #:palette-state-p
+   #:make-palette-state #:palette-state-items #:palette-state-key #:palette-state-input
+   #:palette-state-list #:palette-matches #:palette-handle-event
+
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
    #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines #:buffer-row-strings

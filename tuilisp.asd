@@ -73,6 +73,7 @@
                (:file "modal")
                (:file "confirm")
                (:file "fuzzy")
+               (:file "command-palette")
                (:file "documentation"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
@@ -139,6 +140,7 @@
                (:file "modal")
                (:file "confirm")
                (:file "fuzzy")
+               (:file "command-palette")
                (:file "documentation"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)
