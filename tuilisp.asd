@@ -71,6 +71,7 @@
                (:file "spinner")
                (:file "key-hints")
                (:file "modal")
+               (:file "confirm")
                (:file "documentation"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
@@ -135,6 +136,7 @@
                (:file "spinner")
                (:file "key-hints")
                (:file "modal")
+               (:file "confirm")
                (:file "documentation"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)

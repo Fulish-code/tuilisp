@@ -1,0 +1,70 @@
+;;;; src/confirm.lisp
+;;;;
+;;;; A question with two answers, for before something that cannot be undone. The answer chosen at
+;;;; first is No.
+
+(in-package #:tuilisp)
+
+(defstruct (confirm-state (:constructor %make-confirm-state ()) (:copier nil))
+  "Which answer of a CONFIRM is chosen."
+  (choice :no))
+
+(defun make-confirm-state ()
+  "A new CONFIRM-STATE, with No chosen."
+  (%make-confirm-state))
+
+(defun confirm-handle-event (state event)
+  "Move the choice or answer, as EVENT says. Returns :YES or :NO when the question is answered,
+T if the choice moved and NIL if EVENT was not used. Y and N answer at once, Esc is No and Enter
+takes the choice."
+  (cond ((or (not (key-event-p event)) (eq (key-event-kind event) :release)) nil)
+        (t (key-case event
+             ((:left :right :tab :back-tab)
+              (setf (confirm-state-choice state)
+                    (if (eq (confirm-state-choice state) :yes) :no :yes))
+              t)
+             (:enter (confirm-state-choice state))
+             ((#\y #\Y) :yes)
+             ((#\n #\N :escape) :no)))))
+
+(define-widget confirm
+    ((question "" :doc "What is asked.")
+     (yes "Yes" :doc "The text of the yes answer.")
+     (no "No" :doc "The text of the no answer.")
+     (title "Confirm" :doc "The title on the border.")
+     (chosen-style (style :add-modifier :reversed) :doc "The style of the chosen answer."))
+  (:documentation "A centered window with a question and two answers, drawn over a CONFIRM-STATE.")
+  (:render-stateful (area buffer state)
+    (let* ((width (min (rect-width area)
+                       (max 24 (+ 4 (string-width question)) (+ 4 (string-width title)))))
+           (place (rect-centered area (list :length width) '(:length 5))))
+      (unless (rect-empty-p place)
+        (render (make-clear) place buffer)
+        (let ((frame (bordered-block :titles (list title) :border-type :rounded)))
+          (render frame place buffer)
+          (let* ((inner (block-inner frame place))
+                 (yes-text (format nil " ~A " yes))
+                 (no-text (format nil " ~A " no))
+                 (total (+ (string-width yes-text) 2 (string-width no-text)))
+                 (x (+ (rect-x inner) (max 0 (floor (- (rect-width inner) total) 2))))
+                 (end (+ (rect-x inner) (rect-width inner)))
+                 (y (+ (rect-y inner) 2)))
+            (unless (rect-empty-p inner)
+              (buffer-set-stringn buffer (rect-x inner) (rect-y inner) question
+                                  (rect-width inner) (style)))
+            (when (< y (+ (rect-y inner) (rect-height inner)))
+              (loop for (answer text) in (list (list :yes yes-text) (list :no no-text))
+                    while (< x end)
+                    do (buffer-set-stringn buffer x y text (- end x)
+                                           (if (eq (confirm-state-choice state) answer)
+                                               chosen-style
+                                               (style)))
+                       (incf x (+ 2 (string-width text)))))))))))
+
+(setf (documentation 'confirm-state-p 'function) "True if OBJECT is a CONFIRM-STATE."
+      (documentation 'confirm-state-choice 'function) "The chosen answer, :YES or :NO."
+      (documentation 'confirm-question 'function) "What a CONFIRM asks."
+      (documentation 'confirm-yes 'function) "The yes answer of a CONFIRM."
+      (documentation 'confirm-no 'function) "The no answer of a CONFIRM."
+      (documentation 'confirm-title 'function) "The title of a CONFIRM."
+      (documentation 'confirm-chosen-style 'function) "The style of the chosen answer.")

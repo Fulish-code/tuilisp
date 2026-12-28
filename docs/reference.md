@@ -11423,7 +11423,115 @@ Where MODAL is drawn when it is drawn in AREA.
 
 The largest scroll that still fills MODAL, drawn in AREA, with its text.
 
+### Module `confirm`
+
+A question with two answers, for before something that cannot be undone. The answer chosen at first is No.
+
+#### `confirm-handle-event`
+
+*Function*
+
+```lisp
+(confirm-handle-event state event)
+```
+
+Move the choice or answer, as EVENT says. Returns :YES or :NO when the question is answered,
+T if the choice moved and NIL if EVENT was not used. Y and N answer at once, Esc is No and Enter
+takes the choice.
+
+#### `confirm-state`
+
+*Structure*
+
+Which answer of a CONFIRM is chosen.
+
+#### `confirm-state-choice`
+
+*Function*
+
+```lisp
+(confirm-state-choice tuilisp-gen-reference::object)
+```
+
+The chosen answer, :YES or :NO.
+
+#### `confirm-state-p`
+
+*Function*
+
+```lisp
+(confirm-state-p tuilisp-gen-reference::object)
+```
+
+True if OBJECT is a CONFIRM-STATE.
+
+#### `make-confirm-state`
+
+*Function*
+
+```lisp
+(make-confirm-state)
+```
+
+A new CONFIRM-STATE, with No chosen.
+
 ### Other symbols
+
+#### `confirm`
+
+*Class*
+
+A centered window with a question and two answers, drawn over a CONFIRM-STATE.
+
+#### `confirm-chosen-style`
+
+*Function*
+
+```lisp
+(confirm-chosen-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the chosen answer.
+
+#### `confirm-no`
+
+*Function*
+
+```lisp
+(confirm-no &rest tuilisp-gen-reference::arguments)
+```
+
+The no answer of a CONFIRM.
+
+#### `confirm-question`
+
+*Function*
+
+```lisp
+(confirm-question &rest tuilisp-gen-reference::arguments)
+```
+
+What a CONFIRM asks.
+
+#### `confirm-title`
+
+*Function*
+
+```lisp
+(confirm-title &rest tuilisp-gen-reference::arguments)
+```
+
+The title of a CONFIRM.
+
+#### `confirm-yes`
+
+*Function*
+
+```lisp
+(confirm-yes &rest tuilisp-gen-reference::arguments)
+```
+
+The yes answer of a CONFIRM.
 
 #### `key-hints`
 
@@ -11471,6 +11579,16 @@ What separates the hints of a KEY-HINTS.
 ```
 
 The style of the descriptions of a KEY-HINTS.
+
+#### `make-confirm`
+
+*Function*
+
+```lisp
+(make-confirm &rest tuilisp-gen-reference::arguments)
+```
+
+Make a confirm widget. The keywords are its slots: question yes no title chosen-style.
 
 #### `make-key-hints`
 
@@ -11731,7 +11849,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1176 entries.*
+*1188 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

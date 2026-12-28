@@ -335,6 +335,11 @@
    #:modal #:make-modal #:modal-text #:modal-title #:modal-width #:modal-height #:modal-scroll
    #:modal-style #:modal-border-style #:modal-area #:modal-max-scroll
 
+   ;; confirm dialog
+   #:confirm #:make-confirm #:confirm-state #:confirm-state-p #:make-confirm-state
+   #:confirm-state-choice #:confirm-handle-event #:confirm-question #:confirm-yes #:confirm-no
+   #:confirm-title #:confirm-chosen-style
+
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
    #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines #:buffer-row-strings
