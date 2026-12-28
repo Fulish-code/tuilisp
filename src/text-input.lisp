@@ -15,7 +15,8 @@
   (scroll 0)                            ; graphemes hidden on the left
   (history '())                         ; submitted lines, newest first
   (history-index nil)                   ; which history entry is shown, or NIL for the draft
-  (draft ""))
+  (draft "")
+  (max-length nil))                     ; the most graphemes the text may have, or NIL
 
 (defun input-state-text (state)
   (format nil "~{~A~}" (input-state-graphemes state)))
@@ -35,15 +36,19 @@
 
 (defun input-set-text (state text)
   "Replace the text of STATE, leaving the cursor at its end."
-  (setf (input-state-graphemes state) (string-graphemes (input-clean-text text))
-        (input-state-cursor state) (length (input-state-graphemes state))
+  (let ((graphemes (string-graphemes (input-clean-text text)))
+        (limit (input-state-max-length state)))
+    (setf (input-state-graphemes state)
+          (if (and limit (> (length graphemes) limit)) (subseq graphemes 0 limit) graphemes)))
+  (setf (input-state-cursor state) (length (input-state-graphemes state))
         (input-state-scroll state) 0)
   state)
 
-(defun make-input-state (&key (text "") history)
+(defun make-input-state (&key (text "") history max-length)
   "A new INPUT-STATE holding TEXT, with the cursor at its end. HISTORY is a list of earlier lines,
-newest first."
-  (input-set-text (%make-input-state :history history) text))
+newest first. MAX-LENGTH, if given, is the most graphemes the text may have: what would go past it
+is not typed."
+  (input-set-text (%make-input-state :history history :max-length max-length) text))
 
 (defun input-replace (state start end text)
   "Put TEXT in place of the graphemes from START to END and leave the cursor after it."
@@ -58,8 +63,13 @@ newest first."
 
 (defun input-insert (state text)
   "Insert TEXT at the cursor."
-  (let ((cursor (input-state-cursor state)))
-    (input-replace state cursor cursor (input-clean-text text))))
+  (let* ((cursor (input-state-cursor state))
+         (limit (input-state-max-length state))
+         (added (string-graphemes (input-clean-text text)))
+         (room (and limit (max 0 (- limit (length (input-state-graphemes state)))))))
+    (if (and room (> (length added) room))
+        (setf added (subseq added 0 room)))
+    (input-replace state cursor cursor (format nil "~{~A~}" added))))
 
 (defun input-word-boundary (state direction)
   "Where the cursor goes when it moves a word to the left (-1) or to the right (1)."
@@ -197,3 +207,4 @@ TEXT-INPUT, if it has one."
 (setf (documentation 'text-input-placeholder 'function) "What a TEXT-INPUT shows while it is empty."
       (documentation 'text-input-placeholder-style 'function) "The style of that placeholder.")
 (setf (documentation 'text-input-mask 'function) "The character that hides the text of a TEXT-INPUT, or NIL.")
+(setf (documentation 'input-state-max-length 'function) "The most graphemes the text of STATE may have, or NIL.")

@@ -318,7 +318,7 @@
 
    ;; text input
    #:input-state #:input-state-p #:make-input-state #:input-state-text #:input-state-cursor
-   #:input-state-scroll #:input-state-history #:input-set-text #:input-insert
+   #:input-state-scroll #:input-state-history #:input-state-max-length #:input-set-text #:input-insert
    #:input-handle-event #:input-cursor-column
    #:text-input #:make-text-input #:text-input-state #:text-input-style
    #:text-input-placeholder #:text-input-placeholder-style #:text-input-mask

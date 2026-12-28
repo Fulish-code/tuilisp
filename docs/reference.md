@@ -11332,6 +11332,16 @@ The number of graphemes before the cursor.
 
 The submitted lines, newest first.
 
+#### `input-state-max-length`
+
+*Function*
+
+```lisp
+(input-state-max-length tuilisp-gen-reference::object)
+```
+
+The most graphemes the text of STATE may have, or NIL.
+
 #### `input-state-p`
 
 *Function*
@@ -11367,11 +11377,12 @@ The text of STATE, as a string.
 *Function*
 
 ```lisp
-(make-input-state &key (text "") history)
+(make-input-state &key (text "") history max-length)
 ```
 
 A new INPUT-STATE holding TEXT, with the cursor at its end. HISTORY is a list of earlier lines,
-newest first.
+newest first. MAX-LENGTH, if given, is the most graphemes the text may have: what would go past it
+is not typed.
 
 ### Module `spinner`
 
@@ -11610,7 +11621,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1164 entries.*
+*1165 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

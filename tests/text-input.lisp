@@ -88,3 +88,13 @@
     (is (equal "***     " (first (buffer-row-strings buffer))))
     (is (= 3 (input-cursor-column state #\*)))
     (is (= 4 (input-cursor-column state)))))
+
+(test a-maximum-length-stops-typing-and-pasting
+  (let ((state (make-input-state :text "abcdef" :max-length 4)))
+    (is (equal "abcd" (input-state-text state)))
+    (type-into state "z")
+    (is (equal "abcd" (input-state-text state)))
+    (feed state :backspace :home)
+    (input-insert state "xyz")
+    (is (equal "xabc" (input-state-text state)))
+    (is (= 1 (input-state-cursor state)))))
