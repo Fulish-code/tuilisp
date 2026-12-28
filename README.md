@@ -72,6 +72,13 @@ restart; a mistake is shown in the panel and the prompt stays.
 The animation is drawn from the screens of [`examples/live.lisp`](examples/live.lisp) on the test
 backend, by `scripts/demo-frames.lisp` and `scripts/make-gif.py`.
 
+## Forms, dialogs and a command palette
+
+On top of the widgets ported from Ratatui there are ones for asking the user something: a text
+input (with placeholder, password mask and history), a confirm dialog, a modal window, a command
+palette with fuzzy matching, a spinner and a line of key hints. See
+[docs/widgets.md](docs/widgets.md), or run `examples/sign-up.lisp` and `examples/launcher.lisp`.
+
 ## Screenshots
 
 <table>
