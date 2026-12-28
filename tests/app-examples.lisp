@@ -131,3 +131,16 @@
       (is (screen-contains app "Leave the form?"))
       (app-send app (key #\y) :wait t)
       (is (wait-for (lambda () (not (app-running-p app))))))))
+
+(test launcher-example
+  (load-example "launcher")
+  (let ((class (find-symbol "LAUNCHER" "TUILISP-LAUNCHER")))
+    (with-test-app (app class :width 50 :height 14 :refresh nil)
+      (app-send app (key #\p :control) :wait t)
+      (is (screen-contains app "Reset the count"))
+      (dolist (char '(#\u #\p))
+        (app-send app (key char)))
+      (app-send app (key :enter) :wait t)
+      (is (screen-contains app "Count: 1"))
+      (app-send app (key #\q) :wait t)
+      (is (wait-for (lambda () (not (app-running-p app))))))))
