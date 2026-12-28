@@ -11390,6 +11390,63 @@ sequence of strings of your own.
 
 ### Other symbols
 
+#### `key-hints`
+
+*Class*
+
+Keys and what they do, on one line. A hint that does not fit whole is left out,
+with those after it.
+
+#### `key-hints-hints`
+
+*Function*
+
+```lisp
+(key-hints-hints &rest tuilisp-gen-reference::arguments)
+```
+
+The (KEY DESCRIPTION) pairs of a KEY-HINTS.
+
+#### `key-hints-key-style`
+
+*Function*
+
+```lisp
+(key-hints-key-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the keys of a KEY-HINTS.
+
+#### `key-hints-separator`
+
+*Function*
+
+```lisp
+(key-hints-separator &rest tuilisp-gen-reference::arguments)
+```
+
+What separates the hints of a KEY-HINTS.
+
+#### `key-hints-style`
+
+*Function*
+
+```lisp
+(key-hints-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the descriptions of a KEY-HINTS.
+
+#### `make-key-hints`
+
+*Function*
+
+```lisp
+(make-key-hints &rest tuilisp-gen-reference::arguments)
+```
+
+Make a key-hints widget. The keywords are its slots: hints key-style style separator.
+
 #### `make-spinner`
 
 *Function*
@@ -11553,7 +11610,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1158 entries.*
+*1164 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

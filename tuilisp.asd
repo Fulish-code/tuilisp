@@ -69,6 +69,7 @@
                (:file "app")
                (:file "text-input")
                (:file "spinner")
+               (:file "key-hints")
                (:file "documentation"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
@@ -131,6 +132,7 @@
                (:file "app")
                (:file "text-input")
                (:file "spinner")
+               (:file "key-hints")
                (:file "documentation"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)

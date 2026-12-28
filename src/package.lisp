@@ -327,6 +327,10 @@
    #:spinner #:make-spinner #:spinner-frames #:spinner-frame-set #:spinner-tick #:spinner-label #:spinner-style
    #:spinner-label-style
 
+   ;; key hints
+   #:key-hints #:make-key-hints #:key-hints-hints #:key-hints-key-style #:key-hints-style
+   #:key-hints-separator
+
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
    #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines #:buffer-row-strings
