@@ -11373,7 +11373,32 @@ The text of STATE, as a string.
 A new INPUT-STATE holding TEXT, with the cursor at its end. HISTORY is a list of earlier lines,
 newest first.
 
+### Module `spinner`
+
+A small sign that something is happening: one frame of an animation, chosen by a tick that the application advances, and a label.
+
+#### `spinner-frame-set`
+
+*Function*
+
+```lisp
+(spinner-frame-set frames)
+```
+
+The frames that FRAMES stands for, as a sequence of strings: :BRAILLE, :LINE, :DOTS, or a
+sequence of strings of your own.
+
 ### Other symbols
+
+#### `make-spinner`
+
+*Function*
+
+```lisp
+(make-spinner &rest tuilisp-gen-reference::arguments)
+```
+
+Make a spinner widget. The keywords are its slots: tick frames label style label-style.
 
 #### `make-text-input`
 
@@ -11402,6 +11427,62 @@ The name of a restart that functions of the library establish; see their documen
 *Restart name*
 
 The name of a restart that functions of the library establish; see their documentation.
+
+#### `spinner`
+
+*Class*
+
+One frame of an animation followed by a label.
+
+#### `spinner-frames`
+
+*Function*
+
+```lisp
+(spinner-frames &rest tuilisp-gen-reference::arguments)
+```
+
+The animation of a SPINNER.
+
+#### `spinner-label`
+
+*Function*
+
+```lisp
+(spinner-label &rest tuilisp-gen-reference::arguments)
+```
+
+The text after a SPINNER.
+
+#### `spinner-label-style`
+
+*Function*
+
+```lisp
+(spinner-label-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the label of a SPINNER.
+
+#### `spinner-style`
+
+*Function*
+
+```lisp
+(spinner-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the frame of a SPINNER.
+
+#### `spinner-tick`
+
+*Function*
+
+```lisp
+(spinner-tick &rest tuilisp-gen-reference::arguments)
+```
+
+Which frame of a SPINNER is shown.
 
 #### `text-input`
 
@@ -11472,7 +11553,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1150 entries.*
+*1158 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

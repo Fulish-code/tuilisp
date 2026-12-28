@@ -68,6 +68,7 @@
                (:file "define-widget")
                (:file "app")
                (:file "text-input")
+               (:file "spinner")
                (:file "documentation"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
@@ -129,6 +130,7 @@
                (:file "define-widget")
                (:file "app")
                (:file "text-input")
+               (:file "spinner")
                (:file "documentation"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)

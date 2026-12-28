@@ -323,6 +323,10 @@
    #:text-input #:make-text-input #:text-input-state #:text-input-style
    #:text-input-placeholder #:text-input-placeholder-style #:text-input-mask
 
+   ;; spinner
+   #:spinner #:make-spinner #:spinner-frames #:spinner-frame-set #:spinner-tick #:spinner-label #:spinner-style
+   #:spinner-label-style
+
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
    #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines #:buffer-row-strings
