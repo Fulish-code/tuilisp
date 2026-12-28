@@ -331,6 +331,10 @@
    #:key-hints #:make-key-hints #:key-hints-hints #:key-hints-key-style #:key-hints-style
    #:key-hints-separator
 
+   ;; modal
+   #:modal #:make-modal #:modal-text #:modal-title #:modal-width #:modal-height #:modal-scroll
+   #:modal-style #:modal-border-style #:modal-area #:modal-max-scroll
+
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
    #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines #:buffer-row-strings

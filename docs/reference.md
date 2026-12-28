@@ -11399,6 +11399,30 @@ A small sign that something is happening: one frame of an animation, chosen by a
 The frames that FRAMES stands for, as a sequence of strings: :BRAILLE, :LINE, :DOTS, or a
 sequence of strings of your own.
 
+### Module `modal`
+
+A window drawn over the rest of the screen: it clears its place, frames it and wraps a text inside, which may be scrolled.
+
+#### `modal-area`
+
+*Function*
+
+```lisp
+(modal-area modal area)
+```
+
+Where MODAL is drawn when it is drawn in AREA.
+
+#### `modal-max-scroll`
+
+*Function*
+
+```lisp
+(modal-max-scroll modal area)
+```
+
+The largest scroll that still fills MODAL, drawn in AREA, with its text.
+
 ### Other symbols
 
 #### `key-hints`
@@ -11458,6 +11482,16 @@ The style of the descriptions of a KEY-HINTS.
 
 Make a key-hints widget. The keywords are its slots: hints key-style style separator.
 
+#### `make-modal`
+
+*Function*
+
+```lisp
+(make-modal &rest tuilisp-gen-reference::arguments)
+```
+
+Make a modal widget. The keywords are its slots: text title width height scroll style border-style.
+
 #### `make-spinner`
 
 *Function*
@@ -11477,6 +11511,82 @@ Make a spinner widget. The keywords are its slots: tick frames label style label
 ```
 
 Make a text-input widget. The keywords are its slots: state style placeholder placeholder-style mask.
+
+#### `modal`
+
+*Class*
+
+A centered window over the area it is drawn in. Draw it after the rest.
+
+#### `modal-border-style`
+
+*Function*
+
+```lisp
+(modal-border-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the border of a MODAL.
+
+#### `modal-height`
+
+*Function*
+
+```lisp
+(modal-height &rest tuilisp-gen-reference::arguments)
+```
+
+The height constraint of a MODAL.
+
+#### `modal-scroll`
+
+*Function*
+
+```lisp
+(modal-scroll &rest tuilisp-gen-reference::arguments)
+```
+
+The first line a MODAL shows.
+
+#### `modal-style`
+
+*Function*
+
+```lisp
+(modal-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the text of a MODAL.
+
+#### `modal-text`
+
+*Function*
+
+```lisp
+(modal-text &rest tuilisp-gen-reference::arguments)
+```
+
+The text of a MODAL.
+
+#### `modal-title`
+
+*Function*
+
+```lisp
+(modal-title &rest tuilisp-gen-reference::arguments)
+```
+
+The title of a MODAL.
+
+#### `modal-width`
+
+*Function*
+
+```lisp
+(modal-width &rest tuilisp-gen-reference::arguments)
+```
+
+The width constraint of a MODAL.
 
 #### `render-placeholder`
 
@@ -11621,7 +11731,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1165 entries.*
+*1176 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 
