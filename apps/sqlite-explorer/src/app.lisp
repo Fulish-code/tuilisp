@@ -407,7 +407,11 @@ selected column in view."
              (inner (block-inner block query))
              (state (if filtering (explorer-filter explorer) (explorer-input explorer))))
         (render-widget frame block query)
-        (render-widget frame (make-text-input :state state) inner)
+        (render-widget frame (make-text-input :state state
+                                              :placeholder (if filtering
+                                                               "text to look for"
+                                                               ": then a statement, Enter runs it"))
+                       inner)
         (when (and focused (not (rect-empty-p inner)))
           (set-cursor-position frame (+ (rect-x inner) (input-cursor-column state)) (rect-y inner))))
       (render-widget frame (status-line explorer) status)

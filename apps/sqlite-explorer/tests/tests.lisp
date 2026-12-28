@@ -358,3 +358,6 @@
     (is (search "0 of 2 rows match" (screen state 80 16)))
     (send state :escape)
     (is (search "books one" (screen state 80 16)))))
+
+(test the-empty-sql-line-says-what-to-do
+  (is (search "Enter runs it" (screen (memory-explorer) 70 16))))
