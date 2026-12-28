@@ -72,6 +72,7 @@
                (:file "key-hints")
                (:file "modal")
                (:file "confirm")
+               (:file "fuzzy")
                (:file "documentation"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
@@ -137,6 +138,7 @@
                (:file "key-hints")
                (:file "modal")
                (:file "confirm")
+               (:file "fuzzy")
                (:file "documentation"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)

@@ -11475,6 +11475,22 @@ True if OBJECT is a CONFIRM-STATE.
 
 A new CONFIRM-STATE, with No chosen.
 
+### Module `fuzzy`
+
+Matching what was typed against a name: the letters must appear in order, not necessarily together. Case does not matter.
+
+#### `fuzzy-match`
+
+*Function*
+
+```lisp
+(fuzzy-match pattern string)
+```
+
+If the characters of PATTERN appear in STRING in order, a score, higher for a better match, and
+as a second value the positions matched. Otherwise NIL. Letters that follow each other and letters
+that start a word score more.
+
 ### Other symbols
 
 #### `confirm`
@@ -11849,7 +11865,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1188 entries.*
+*1189 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

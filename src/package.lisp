@@ -340,6 +340,9 @@
    #:confirm-state-choice #:confirm-handle-event #:confirm-question #:confirm-yes #:confirm-no
    #:confirm-title #:confirm-chosen-style
 
+   ;; fuzzy matching
+   #:fuzzy-match
+
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
    #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines #:buffer-row-strings

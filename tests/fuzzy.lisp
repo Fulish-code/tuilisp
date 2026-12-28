@@ -1,0 +1,15 @@
+;;;; tests/fuzzy.lisp
+
+(in-package #:tuilisp/tests)
+
+(def-suite fuzzy :in tuilisp)
+(in-suite fuzzy)
+
+(test the-letters-must-come-in-order
+  (is (null (fuzzy-match "ba" "abc")))
+  (is (equal '(0 2) (nth-value 1 (fuzzy-match "AC" "abc"))))
+  (is (eql 0 (fuzzy-match "" "abc"))))
+
+(test together-and-at-the-start-of-a-word-score-more
+  (is (> (fuzzy-match "op" "open") (fuzzy-match "op" "stop it")))
+  (is (> (fuzzy-match "sf" "save-file") (fuzzy-match "sf" "transfer"))))
