@@ -26,3 +26,12 @@ that start a word score more."
                (setf previous found
                      from (1+ found))))
     (values score (nreverse positions))))
+(defun fuzzy-filter (pattern items &key (key #'identity))
+  "The ITEMS whose name, (KEY item), matches PATTERN, best first. Items that match equally keep
+their order, so an empty PATTERN returns them all as they were."
+  (mapcar #'cdr
+          (stable-sort (loop for item in items
+                             for score = (fuzzy-match pattern (funcall key item))
+                             when score
+                               collect (cons score item))
+                       #'> :key #'car)))

@@ -341,7 +341,7 @@
    #:confirm-title #:confirm-chosen-style
 
    ;; fuzzy matching
-   #:fuzzy-match
+   #:fuzzy-match #:fuzzy-filter
 
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines

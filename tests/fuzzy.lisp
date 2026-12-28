@@ -13,3 +13,8 @@
 (test together-and-at-the-start-of-a-word-score-more
   (is (> (fuzzy-match "op" "open") (fuzzy-match "op" "stop it")))
   (is (> (fuzzy-match "sf" "save-file") (fuzzy-match "sf" "transfer"))))
+
+(test filtering-ranks-the-matches-and-keeps-ties-in-order
+  (is (equal '("open" "stop it") (fuzzy-filter "op" '("stop it" "close" "open"))))
+  (is (equal '("b" "a") (fuzzy-filter "" '("b" "a"))))
+  (is (equal '((2 "quit")) (fuzzy-filter "q" '((1 "open") (2 "quit")) :key #'second))))

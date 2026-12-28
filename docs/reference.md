@@ -11479,6 +11479,17 @@ A new CONFIRM-STATE, with No chosen.
 
 Matching what was typed against a name: the letters must appear in order, not necessarily together. Case does not matter.
 
+#### `fuzzy-filter`
+
+*Function*
+
+```lisp
+(fuzzy-filter pattern items &key (key (function identity)))
+```
+
+The ITEMS whose name, (KEY item), matches PATTERN, best first. Items that match equally keep
+their order, so an empty PATTERN returns them all as they were.
+
 #### `fuzzy-match`
 
 *Function*
@@ -11865,7 +11876,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1189 entries.*
+*1190 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 
