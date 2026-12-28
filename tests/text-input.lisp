@@ -68,3 +68,14 @@
       (is (= 0 (input-cursor-column state))))))
 
 ;;; Reading sqlite3's output, and checking statements
+
+(test a-placeholder-is-shown-until-something-is-typed
+  (let ((state (make-input-state))
+        (buffer (buffer (rect 0 0 12 1))))
+    (flet ((row ()
+             (buffer-reset buffer)
+             (render (make-text-input :state state :placeholder "your name") (buffer-area buffer) buffer)
+             (first (buffer-row-strings buffer))))
+      (is (equal "your name   " (row)))
+      (type-into state "Ann")
+      (is (equal "Ann         " (row))))))

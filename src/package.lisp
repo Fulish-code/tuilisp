@@ -321,6 +321,7 @@
    #:input-state-scroll #:input-state-history #:input-set-text #:input-insert
    #:input-handle-event #:input-cursor-column
    #:text-input #:make-text-input #:text-input-state #:text-input-style
+   #:text-input-placeholder #:text-input-placeholder-style
 
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines

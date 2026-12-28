@@ -157,16 +157,21 @@ the text needs."
 
 (define-widget text-input
     ((state nil :doc "The INPUT-STATE shown and scrolled.")
-     (style (style) :doc "The style of the text."))
+     (style (style) :doc "The style of the text.")
+     (placeholder "" :doc "Shown while there is no text.")
+     (placeholder-style (style :fg :dark-gray) :doc "The style of the placeholder."))
   (:documentation "One line of editable text. Draw it over the state that INPUT-HANDLE-EVENT edits, then
 put the terminal cursor at INPUT-CURSOR-COLUMN.")
   (:render (area buffer)
     (unless (rect-empty-p area)
       (input-fit-scroll state (rect-width area))
-      (buffer-set-stringn buffer (rect-x area) (rect-y area)
-                          (format nil "~{~A~}" (nthcdr (input-state-scroll state)
-                                                       (input-state-graphemes state)))
-                          (rect-width area) style))))
+      (if (input-state-graphemes state)
+          (buffer-set-stringn buffer (rect-x area) (rect-y area)
+                              (format nil "~{~A~}" (nthcdr (input-state-scroll state)
+                                                           (input-state-graphemes state)))
+                              (rect-width area) style)
+          (buffer-set-stringn buffer (rect-x area) (rect-y area) placeholder
+                              (rect-width area) placeholder-style)))))
 
 (defun input-cursor-column (state)
   "The column of the cursor inside the area where STATE was last drawn."
@@ -181,3 +186,5 @@ put the terminal cursor at INPUT-CURSOR-COLUMN.")
 (setf (documentation 'input-state-text 'function) "The text of STATE, as a string."
       (documentation 'text-input-state 'function) "The INPUT-STATE of a TEXT-INPUT."
       (documentation 'text-input-style 'function) "The style of a TEXT-INPUT.")
+(setf (documentation 'text-input-placeholder 'function) "What a TEXT-INPUT shows while it is empty."
+      (documentation 'text-input-placeholder-style 'function) "The style of that placeholder.")

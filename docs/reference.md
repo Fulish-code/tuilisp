@@ -11382,7 +11382,7 @@ newest first.
 (make-text-input &rest tuilisp-gen-reference::arguments)
 ```
 
-Make a text-input widget. The keywords are its slots: state style.
+Make a text-input widget. The keywords are its slots: state style placeholder placeholder-style.
 
 #### `render-placeholder`
 
@@ -11408,6 +11408,26 @@ The name of a restart that functions of the library establish; see their documen
 
 One line of editable text. Draw it over the state that INPUT-HANDLE-EVENT edits, then
 put the terminal cursor at INPUT-CURSOR-COLUMN.
+
+#### `text-input-placeholder`
+
+*Function*
+
+```lisp
+(text-input-placeholder &rest tuilisp-gen-reference::arguments)
+```
+
+What a TEXT-INPUT shows while it is empty.
+
+#### `text-input-placeholder-style`
+
+*Function*
+
+```lisp
+(text-input-placeholder-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of that placeholder.
 
 #### `text-input-state`
 
@@ -11441,7 +11461,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1147 entries.*
+*1149 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 
