@@ -67,6 +67,7 @@
                (:file "style-macros")
                (:file "define-widget")
                (:file "app")
+               (:file "text-input")
                (:file "documentation"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
@@ -127,6 +128,7 @@
                (:file "style-macros")
                (:file "define-widget")
                (:file "app")
+               (:file "text-input")
                (:file "documentation"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)

@@ -11260,7 +11260,129 @@ without it, depending on the terminal).
 
 The base class of the state classes made by DEFINE-APP.
 
+### Module `text-input`
+
+A one-line text input: its state, the keys that edit it, a history, and the widget that draws it.
+
+#### `input-cursor-column`
+
+*Function*
+
+```lisp
+(input-cursor-column state)
+```
+
+The column of the cursor inside the area where STATE was last drawn.
+
+#### `input-handle-event`
+
+*Function*
+
+```lisp
+(input-handle-event state event)
+```
+
+Edit STATE as EVENT, a key or a paste, says. Returns :SUBMIT for Enter (the line is then in the
+history), T if the event was used and NIL if it was not.
+
+#### `input-insert`
+
+*Function*
+
+```lisp
+(input-insert state text)
+```
+
+Insert TEXT at the cursor.
+
+#### `input-set-text`
+
+*Function*
+
+```lisp
+(input-set-text state text)
+```
+
+Replace the text of STATE, leaving the cursor at its end.
+
+#### `input-state`
+
+*Structure*
+
+What a TEXT-INPUT edits: the text, the cursor, the scroll and the history of submitted lines.
+
+#### `input-state-cursor`
+
+*Function*
+
+```lisp
+(input-state-cursor tuilisp-gen-reference::object)
+```
+
+The number of graphemes before the cursor.
+
+#### `input-state-history`
+
+*Function*
+
+```lisp
+(input-state-history tuilisp-gen-reference::object)
+```
+
+The submitted lines, newest first.
+
+#### `input-state-p`
+
+*Function*
+
+```lisp
+(input-state-p tuilisp-gen-reference::object)
+```
+
+True if OBJECT is an INPUT-STATE.
+
+#### `input-state-scroll`
+
+*Function*
+
+```lisp
+(input-state-scroll tuilisp-gen-reference::object)
+```
+
+The number of graphemes hidden on the left.
+
+#### `input-state-text`
+
+*Function*
+
+```lisp
+(input-state-text state)
+```
+
+The text of STATE, as a string.
+
+#### `make-input-state`
+
+*Function*
+
+```lisp
+(make-input-state &key (text "") history)
+```
+
+A new INPUT-STATE holding TEXT, with the cursor at its end. HISTORY is a list of earlier lines,
+newest first.
+
 ### Other symbols
+
+#### `make-text-input`
+
+*Function*
+
+```lisp
+(make-text-input &rest tuilisp-gen-reference::arguments)
+```
+
+Make a text-input widget. The keywords are its slots: state style.
 
 #### `render-placeholder`
 
@@ -11280,6 +11402,33 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
+#### `text-input`
+
+*Class*
+
+One line of editable text. Draw it over the state that INPUT-HANDLE-EVENT edits, then
+put the terminal cursor at INPUT-CURSOR-COLUMN.
+
+#### `text-input-state`
+
+*Function*
+
+```lisp
+(text-input-state &rest tuilisp-gen-reference::arguments)
+```
+
+The INPUT-STATE of a TEXT-INPUT.
+
+#### `text-input-style`
+
+*Function*
+
+```lisp
+(text-input-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of a TEXT-INPUT.
+
 #### `use-minimum-size`
 
 *Restart name*
@@ -11292,7 +11441,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1132 entries.*
+*1147 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

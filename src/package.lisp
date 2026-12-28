@@ -316,6 +316,12 @@
    #:set-cursor-position #:clear #:clear-region #:backend-size #:window-size #:flush
    #:append-lines #:restore-terminal
 
+   ;; text input
+   #:input-state #:input-state-p #:make-input-state #:input-state-text #:input-state-cursor
+   #:input-state-scroll #:input-state-history #:input-set-text #:input-insert
+   #:input-handle-event #:input-cursor-column
+   #:text-input #:make-text-input #:text-input-state #:text-input-style
+
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
    #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines #:buffer-row-strings

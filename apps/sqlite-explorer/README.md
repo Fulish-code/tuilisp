@@ -86,7 +86,7 @@ lines. Use `--no-history` if statements may hold something private.
 |---|---|
 | `src/database.lisp` | The interface to a database; another driver would implement it |
 | `src/sqlite3.lisp`, `src/json.lisp` | The driver over the sqlite3 program and the reader of its output |
-| `src/input.lisp` | The text input widget: state, keys, history and drawing |
+| `src/history.lisp` | The SQL history kept between runs |
 | `src/app.lisp` | The application |
 | `src/detail.lisp` | The window over the screen that shows a long text |
 | `src/sort.lisp` | Ordering the rows of a result |

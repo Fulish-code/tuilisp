@@ -11,9 +11,5 @@
    #:column-info-default #:column-info-primary-key
    ;; sqlite3 driver
    #:open-sqlite3 #:find-sqlite3 #:read-only-violation
-   ;; text input widget
-   #:input-state #:make-input-state #:input-state-text #:input-state-cursor #:input-state-scroll
-   #:input-state-history #:input-set-text #:input-insert #:input-handle-event #:text-input
-   #:input-cursor-column #:make-text-input
    ;; application
    #:explorer #:make-explorer #:run #:main))

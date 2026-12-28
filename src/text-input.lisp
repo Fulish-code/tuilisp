@@ -1,14 +1,15 @@
-;;;; apps/sqlite-explorer/src/input.lisp
+;;;; src/text-input.lisp
 ;;;;
 ;;;; A one-line text input: its state, the keys that edit it, a history, and the widget that draws
-;;;; it. It depends only on TUILISP, so that it can move into the library.
+;;;; it.
 ;;;;
 ;;;; The cursor and the scroll count grapheme clusters, not characters or columns: a wide or a
 ;;;; combined character is one step, and is never cut in half at either edge.
 
-(in-package #:tuilisp-sqlite)
+(in-package #:tuilisp)
 
 (defstruct (input-state (:constructor %make-input-state))
+  "What a TEXT-INPUT edits: the text, the cursor, the scroll and the history of submitted lines."
   (graphemes '())                       ; the text, as a list of grapheme clusters
   (cursor 0)                            ; graphemes before the cursor
   (scroll 0)                            ; graphemes hidden on the left
@@ -19,7 +20,7 @@
 (defun input-state-text (state)
   (format nil "~{~A~}" (input-state-graphemes state)))
 
-(defun clean-text (text)
+(defun input-clean-text (text)
   "TEXT with line breaks and tabs made into spaces and the other control characters removed."
   (let ((crlf (coerce (list (code-char 13) (code-char 10)) 'string)))
     (loop for found = (search crlf text)
@@ -34,12 +35,14 @@
 
 (defun input-set-text (state text)
   "Replace the text of STATE, leaving the cursor at its end."
-  (setf (input-state-graphemes state) (string-graphemes (clean-text text))
+  (setf (input-state-graphemes state) (string-graphemes (input-clean-text text))
         (input-state-cursor state) (length (input-state-graphemes state))
         (input-state-scroll state) 0)
   state)
 
 (defun make-input-state (&key (text "") history)
+  "A new INPUT-STATE holding TEXT, with the cursor at its end. HISTORY is a list of earlier lines,
+newest first."
   (input-set-text (%make-input-state :history history) text))
 
 (defun input-replace (state start end text)
@@ -56,9 +59,9 @@
 (defun input-insert (state text)
   "Insert TEXT at the cursor."
   (let ((cursor (input-state-cursor state)))
-    (input-replace state cursor cursor (clean-text text))))
+    (input-replace state cursor cursor (input-clean-text text))))
 
-(defun word-boundary (state direction)
+(defun input-word-boundary (state direction)
   "Where the cursor goes when it moves a word to the left (-1) or to the right (1)."
   (let ((graphemes (coerce (input-state-graphemes state) 'vector))
         (position (input-state-cursor state)))
@@ -107,8 +110,8 @@ history), T if the event was used and NIL if it was not."
                       (input-replace state start stop "")
                       t))
                (cond ((key-event-matches-p event :enter) (input-submit state) :submit)
-                     ((key-event-matches-p event :left :control) (move (word-boundary state -1)))
-                     ((key-event-matches-p event :right :control) (move (word-boundary state 1)))
+                     ((key-event-matches-p event :left :control) (move (input-word-boundary state -1)))
+                     ((key-event-matches-p event :right :control) (move (input-word-boundary state 1)))
                      ((key-event-matches-p event :left) (move (1- cursor)))
                      ((key-event-matches-p event :right) (move (1+ cursor)))
                      ((or (key-event-matches-p event :home)
@@ -122,7 +125,7 @@ history), T if the event was used and NIL if it was not."
                      ((key-event-matches-p event #\u :control) (erase 0 cursor))
                      ((key-event-matches-p event #\k :control) (erase cursor end))
                      ((key-event-matches-p event #\w :control)
-                      (erase (word-boundary state -1) cursor))
+                      (erase (input-word-boundary state -1) cursor))
                      ((key-event-matches-p event :up) (input-history-move state 1) t)
                      ((key-event-matches-p event :down) (input-history-move state -1) t)
                      ((and (characterp code)
@@ -132,36 +135,9 @@ history), T if the event was used and NIL if it was not."
                       t)
                      (t nil)))))))
 
-;;; Keeping the history between runs
-
-(defun read-history (file)
-  "The history kept in FILE, newest first; empty if it cannot be read."
-  (or (ignore-errors
-       (with-open-file (in file :external-format :utf-8 :if-does-not-exist nil)
-         (when in
-           (let ((lines '()))
-             (loop for line = (read-line in nil)
-                   while line
-                   do (let ((text (clean-text (string-right-trim '(#\Return) line))))
-                        (when (plusp (length text))
-                          (push text lines))))
-             lines))))
-      '()))
-
-(defun write-history (file history &optional (limit 500))
-  "Keep the newest LIMIT entries of HISTORY, newest first, in FILE. A file that cannot be written
-is not an error: the history is only a convenience."
-  (ignore-errors
-   (ensure-directories-exist file)
-   (with-open-file (out file :direction :output :external-format :utf-8
-                             :if-exists :supersede :if-does-not-exist :create)
-     (dolist (line (reverse (subseq history 0 (min limit (length history)))))
-       (write-line line out)))
-   t))
-
 ;;; Drawing
 
-(defun graphemes-width (graphemes)
+(defun input-graphemes-width (graphemes)
   (loop for grapheme in graphemes sum (string-cell-width grapheme)))
 
 (defun input-fit-scroll (state width)
@@ -170,18 +146,20 @@ the text needs."
   (let* ((graphemes (input-state-graphemes state))
          (cursor (input-state-cursor state))
          (scroll (min (input-state-scroll state) cursor)))
-    (flet ((before-cursor () (graphemes-width (subseq graphemes scroll cursor))))
+    (flet ((before-cursor () (input-graphemes-width (subseq graphemes scroll cursor))))
       ;; one column is kept for the cursor itself
       (loop while (and (< scroll cursor) (> (before-cursor) (max 0 (1- width))))
             do (incf scroll))
       (loop while (and (plusp scroll)
-                       (< (graphemes-width (nthcdr (1- scroll) graphemes)) width))
+                       (< (input-graphemes-width (nthcdr (1- scroll) graphemes)) width))
             do (decf scroll)))
     (setf (input-state-scroll state) scroll)))
 
 (define-widget text-input
-    ((state nil)
-     (style (style)))
+    ((state nil :doc "The INPUT-STATE shown and scrolled.")
+     (style (style) :doc "The style of the text."))
+  (:documentation "One line of editable text. Draw it over the state that INPUT-HANDLE-EVENT edits, then
+put the terminal cursor at INPUT-CURSOR-COLUMN.")
   (:render (area buffer)
     (unless (rect-empty-p area)
       (input-fit-scroll state (rect-width area))
@@ -192,5 +170,14 @@ the text needs."
 
 (defun input-cursor-column (state)
   "The column of the cursor inside the area where STATE was last drawn."
-  (graphemes-width (subseq (input-state-graphemes state)
+  (input-graphemes-width (subseq (input-state-graphemes state)
                            (input-state-scroll state) (input-state-cursor state))))
+
+(setf (documentation 'input-state-p 'function) "True if OBJECT is an INPUT-STATE."
+      (documentation 'input-state-cursor 'function) "The number of graphemes before the cursor."
+      (documentation 'input-state-scroll 'function) "The number of graphemes hidden on the left."
+      (documentation 'input-state-history 'function) "The submitted lines, newest first.")
+
+(setf (documentation 'input-state-text 'function) "The text of STATE, as a string."
+      (documentation 'text-input-state 'function) "The INPUT-STATE of a TEXT-INPUT."
+      (documentation 'text-input-style 'function) "The style of a TEXT-INPUT.")
