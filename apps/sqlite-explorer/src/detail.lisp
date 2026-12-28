@@ -102,22 +102,18 @@ Esc              leave")
 
 (defun draw-detail (explorer frame area)
   (let* ((detail (explorer-detail explorer))
-         (popup (rect-centered area '(:percentage 80) '(:percentage 70)))
-         (width (max 0 (- (rect-width popup) 2)))
-         (body (paragraph (detail-text detail) :wrap :no-trim)))
-    (setf (detail-page detail) (max 1 (- (rect-height popup) 2))
-          (detail-lines detail) (if (plusp width) (paragraph-line-count body width) 1))
+         (popup (make-modal :text (detail-text detail)
+                            :title (format nil "~A  (Esc closes)" (detail-title detail))
+                            :width '(:percentage 80)
+                            :height '(:percentage 70)))
+         (place (modal-area popup area))
+         (width (max 0 (- (rect-width place) 2))))
+    (setf (detail-page detail) (max 1 (- (rect-height place) 2))
+          (detail-lines detail) (if (plusp width)
+                                    (paragraph-line-count
+                                     (paragraph (detail-text detail) :wrap :no-trim) width)
+                                    1))
     ;; a smaller window has fewer lines to scroll through
-    (setf (detail-scroll detail)
-          (min (detail-scroll detail) (max 0 (- (detail-lines detail) (detail-page detail)))))
-    (render-widget frame (make-clear) popup)
-    (render-widget frame
-                   (paragraph (detail-text detail)
-                              :wrap :no-trim
-                              :scroll (list (detail-scroll detail) 0)
-                              :block (bordered-block
-                                      :titles (list (format nil "~A  (Esc closes)"
-                                                            (detail-title detail)))
-                                      :border-type :double
-                                      :border-style (style :fg :cyan)))
-                   popup)))
+    (setf (detail-scroll detail) (min (detail-scroll detail) (modal-max-scroll popup area)))
+    (setf (modal-scroll popup) (detail-scroll detail))
+    (render-widget frame popup area)))
