@@ -361,3 +361,9 @@
 
 (test the-empty-sql-line-says-what-to-do
   (is (search "Enter runs it" (screen (memory-explorer) 70 16))))
+
+(test the-help-line-follows-the-focus
+  (let ((state (memory-explorer)))
+    (is (search "Enter open" (screen state 90 16)))
+    (send state :enter)
+    (is (search "/ filter" (screen state 90 16)))))
