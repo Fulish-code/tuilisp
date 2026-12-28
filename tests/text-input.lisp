@@ -79,3 +79,12 @@
       (is (equal "your name   " (row)))
       (type-into state "Ann")
       (is (equal "Ann         " (row))))))
+
+(test a-mask-hides-the-text-and-keeps-the-cursor-right
+  (let ((state (make-input-state))
+        (buffer (buffer (rect 0 0 8 1))))
+    (type-into state "a中b")
+    (render (make-text-input :state state :mask #\*) (buffer-area buffer) buffer)
+    (is (equal "***     " (first (buffer-row-strings buffer))))
+    (is (= 3 (input-cursor-column state #\*)))
+    (is (= 4 (input-cursor-column state)))))

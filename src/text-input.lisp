@@ -140,10 +140,16 @@ history), T if the event was used and NIL if it was not."
 (defun input-graphemes-width (graphemes)
   (loop for grapheme in graphemes sum (string-cell-width grapheme)))
 
-(defun input-fit-scroll (state width)
+(defun input-shown-graphemes (state mask)
+  "What is drawn for the text of STATE: its graphemes, or MASK once for each of them."
+  (if mask
+      (make-list (length (input-state-graphemes state)) :initial-element (string mask))
+      (input-state-graphemes state)))
+
+(defun input-fit-scroll (state width mask)
   "Move the scroll of STATE so that the cursor is within WIDTH columns, and no further left than
 the text needs."
-  (let* ((graphemes (input-state-graphemes state))
+  (let* ((graphemes (input-shown-graphemes state mask))
          (cursor (input-state-cursor state))
          (scroll (min (input-state-scroll state) cursor)))
     (flet ((before-cursor () (input-graphemes-width (subseq graphemes scroll cursor))))
@@ -159,23 +165,25 @@ the text needs."
     ((state nil :doc "The INPUT-STATE shown and scrolled.")
      (style (style) :doc "The style of the text.")
      (placeholder "" :doc "Shown while there is no text.")
-     (placeholder-style (style :fg :dark-gray) :doc "The style of the placeholder."))
+     (placeholder-style (style :fg :dark-gray) :doc "The style of the placeholder.")
+     (mask nil :doc "NIL, or a character shown in place of each grapheme, for a password."))
   (:documentation "One line of editable text. Draw it over the state that INPUT-HANDLE-EVENT edits, then
 put the terminal cursor at INPUT-CURSOR-COLUMN.")
   (:render (area buffer)
     (unless (rect-empty-p area)
-      (input-fit-scroll state (rect-width area))
+      (input-fit-scroll state (rect-width area) mask)
       (if (input-state-graphemes state)
           (buffer-set-stringn buffer (rect-x area) (rect-y area)
                               (format nil "~{~A~}" (nthcdr (input-state-scroll state)
-                                                           (input-state-graphemes state)))
+                                                           (input-shown-graphemes state mask)))
                               (rect-width area) style)
           (buffer-set-stringn buffer (rect-x area) (rect-y area) placeholder
                               (rect-width area) placeholder-style)))))
 
-(defun input-cursor-column (state)
-  "The column of the cursor inside the area where STATE was last drawn."
-  (input-graphemes-width (subseq (input-state-graphemes state)
+(defun input-cursor-column (state &optional mask)
+  "The column of the cursor inside the area where STATE was last drawn. Give the MASK of the
+TEXT-INPUT, if it has one."
+  (input-graphemes-width (subseq (input-shown-graphemes state mask)
                            (input-state-scroll state) (input-state-cursor state))))
 
 (setf (documentation 'input-state-p 'function) "True if OBJECT is an INPUT-STATE."
@@ -188,3 +196,4 @@ put the terminal cursor at INPUT-CURSOR-COLUMN.")
       (documentation 'text-input-style 'function) "The style of a TEXT-INPUT.")
 (setf (documentation 'text-input-placeholder 'function) "What a TEXT-INPUT shows while it is empty."
       (documentation 'text-input-placeholder-style 'function) "The style of that placeholder.")
+(setf (documentation 'text-input-mask 'function) "The character that hides the text of a TEXT-INPUT, or NIL.")

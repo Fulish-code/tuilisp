@@ -11269,10 +11269,11 @@ A one-line text input: its state, the keys that edit it, a history, and the widg
 *Function*
 
 ```lisp
-(input-cursor-column state)
+(input-cursor-column state &optional mask)
 ```
 
-The column of the cursor inside the area where STATE was last drawn.
+The column of the cursor inside the area where STATE was last drawn. Give the MASK of the
+TEXT-INPUT, if it has one.
 
 #### `input-handle-event`
 
@@ -11382,7 +11383,7 @@ newest first.
 (make-text-input &rest tuilisp-gen-reference::arguments)
 ```
 
-Make a text-input widget. The keywords are its slots: state style placeholder placeholder-style.
+Make a text-input widget. The keywords are its slots: state style placeholder placeholder-style mask.
 
 #### `render-placeholder`
 
@@ -11408,6 +11409,16 @@ The name of a restart that functions of the library establish; see their documen
 
 One line of editable text. Draw it over the state that INPUT-HANDLE-EVENT edits, then
 put the terminal cursor at INPUT-CURSOR-COLUMN.
+
+#### `text-input-mask`
+
+*Function*
+
+```lisp
+(text-input-mask &rest tuilisp-gen-reference::arguments)
+```
+
+The character that hides the text of a TEXT-INPUT, or NIL.
 
 #### `text-input-placeholder`
 
@@ -11461,7 +11472,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1149 entries.*
+*1150 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 
