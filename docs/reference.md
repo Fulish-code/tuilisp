@@ -11651,6 +11651,19 @@ A tree of labelled nodes, some of them open, with one selected.
 
 A new TREE-STATE over the list of nodes ROOTS, all closed and the first one selected.
 
+#### `tree-handle-event`
+
+*Function*
+
+```lisp
+(tree-handle-event state event)
+```
+
+Move in the tree, as EVENT says. Up and Down (or k and j), Home and End move; Right opens a node
+or goes to its first child; Left closes it or goes to its parent; Enter or Space opens and closes.
+Returns (VALUES :CHOOSE node) for Enter on a node without children, T if EVENT was used and NIL if
+it was not.
+
 #### `tree-node`
 
 *Function*
@@ -12449,7 +12462,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1248 entries.*
+*1249 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

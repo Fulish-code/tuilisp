@@ -368,7 +368,7 @@
    ;; tree
    #:tree-node #:tree-node-p #:tree-node-label #:tree-node-children #:tree-node-data
    #:tree-state #:tree-state-p #:make-tree-state #:tree-state-roots #:tree-state-selected
-   #:tree-open-p #:tree-set-open #:tree-rows #:tree-selected-node
+   #:tree-open-p #:tree-set-open #:tree-rows #:tree-selected-node #:tree-handle-event
    #:tree-view #:make-tree-view #:tree-view-style #:tree-view-highlight-style
 
    ;; test backend

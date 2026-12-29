@@ -60,6 +60,39 @@ to find again when the node is chosen."
       (documentation 'tree-state-p 'function) "True if OBJECT is a TREE-STATE."
       (documentation 'tree-state-roots 'function) "The nodes at the top of a tree."
       (documentation 'tree-state-selected 'function) "The row of the selected node.")
+(defun tree-handle-event (state event)
+  "Move in the tree, as EVENT says. Up and Down (or k and j), Home and End move; Right opens a node
+or goes to its first child; Left closes it or goes to its parent; Enter or Space opens and closes.
+Returns (VALUES :CHOOSE node) for Enter on a node without children, T if EVENT was used and NIL if
+it was not."
+  (if (or (not (key-event-p event)) (eq (key-event-kind event) :release))
+      nil
+      (let* ((rows (tree-rows state))
+             (index (tree-state-selected state))
+             (node (car (nth index rows)))
+             (depth (cdr (nth index rows))))
+        (flet ((select (row)
+                 (setf (tree-state-selected state) (max 0 (min row (1- (length rows)))))
+                 t))
+          (and node
+               (key-case event
+                 ((:up #\k) (select (1- index)))
+                 ((:down #\j) (select (1+ index)))
+                 (:home (select 0))
+                 (:end (select (1- (length rows))))
+                 (:right (cond ((not (tree-node-children node)) t)
+                               ((tree-open-p state node) (select (1+ index)))
+                               (t (tree-set-open state node t) t)))
+                 (:left (cond ((tree-open-p state node) (tree-set-open state node nil) t)
+                              (t (select (or (position-if (lambda (row) (< (cdr row) depth))
+                                                          rows :end index :from-end t)
+                                             index)))))
+                 ((:enter #\Space)
+                  (cond ((tree-node-children node)
+                         (tree-set-open state node (not (tree-open-p state node)))
+                         t)
+                        (t (values :choose node))))))))))
+
 (define-widget tree-view
     ((highlight-style (style :add-modifier :reversed) :doc "The style of the selected row.")
      (style (style) :doc "The style of the other rows."))
