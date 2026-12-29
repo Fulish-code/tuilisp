@@ -9,7 +9,8 @@
   (items '())
   (key #'identity)
   (input (make-input-state))
-  (list (make-list-state :selected 0)))
+  (list (make-list-state :selected 0))
+  (area nil))                           ; where the matches were last drawn
 
 (defun make-palette-state (items &key (key #'identity))
   "A new PALETTE-STATE over ITEMS. (KEY item) is the name that is shown and matched."
@@ -21,16 +22,32 @@
                 (palette-state-items state)
                 :key (palette-state-key state)))
 
+(defun palette-click (state event)
+  "Choose the match that EVENT, a press of the left button, is on."
+  (let ((area (palette-state-area state)))
+    (when (and area
+               (eq (mouse-event-kind event) :down)
+               (eq (mouse-event-button event) :left)
+               (rect-contains-p area (pos (mouse-event-column event) (mouse-event-row event))))
+      (let* ((index (+ (list-state-offset (palette-state-list state))
+                       (- (mouse-event-row event) (rect-y area))))
+             (item (nth index (palette-matches state))))
+        (when item
+          (list-state-select (palette-state-list state) index)
+          (values :choose item))))))
+
 (defun palette-handle-event (state event)
   "Type, move or choose, as EVENT says. Returns (VALUES :CHOOSE item) for Enter on a match,
-:CANCEL for Esc, T if EVENT was used and NIL if it was not."
+:CANCEL for Esc, the same as Enter for a click on a
+match, T if EVENT was used and NIL if it was not."
   (flet ((select (step)
            (let ((count (length (palette-matches state)))
                  (list (palette-state-list state)))
              (when (plusp count)
                (list-state-select list (mod (+ (or (list-state-selected list) 0) step) count))))
            t))
-    (cond ((and (key-event-p event) (eq (key-event-kind event) :release)) nil)
+    (cond ((mouse-event-p event) (palette-click state event))
+          ((and (key-event-p event) (eq (key-event-kind event) :release)) nil)
           ((and (key-event-p event) (key-event-matches-p event :escape)) :cancel)
           ((and (key-event-p event) (key-event-matches-p event :up)) (select -1))
           ((and (key-event-p event) (key-event-matches-p event :down)) (select 1))
@@ -53,6 +70,7 @@
   (:documentation "A centered window with a line to type in and the commands that match it, drawn
 over a PALETTE-STATE.")
   (:render-stateful (area buffer state)
+    (setf (palette-state-area state) nil)
     (let ((place (rect-centered area width height)))
       (unless (rect-empty-p place)
         (render (make-clear) place buffer)
@@ -65,11 +83,13 @@ over a PALETTE-STATE.")
                                (rect (rect-x inner) (rect-y inner) (rect-width inner) 1)
                                buffer)
               (when (> (rect-height inner) 1)
+                (setf (palette-state-area state)
+                      (rect (rect-x inner) (1+ (rect-y inner)) (rect-width inner)
+                            (1- (rect-height inner))))
                 (render-stateful
                  (make-list-widget (mapcar (palette-state-key state) (palette-matches state))
                                    :highlight-style highlight-style)
-                 (rect (rect-x inner) (1+ (rect-y inner)) (rect-width inner)
-                       (1- (rect-height inner)))
+                 (palette-state-area state)
                  buffer (palette-state-list state))))))))))
 
 (setf (documentation 'palette-state-p 'function) "True if OBJECT is a PALETTE-STATE."

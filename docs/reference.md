@@ -11526,7 +11526,8 @@ A new PALETTE-STATE over ITEMS. (KEY item) is the name that is shown and matched
 ```
 
 Type, move or choose, as EVENT says. Returns (VALUES :CHOOSE item) for Enter on a match,
-:CANCEL for Esc, T if EVENT was used and NIL if it was not.
+:CANCEL for Esc, the same as Enter for a click on a
+match, T if EVENT was used and NIL if it was not.
 
 #### `palette-matches`
 

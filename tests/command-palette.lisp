@@ -27,3 +27,13 @@
     (let ((screen (format nil "~{~A~%~}" (buffer-row-strings buffer))))
       (is (search "quit" screen))
       (is (not (search "open" screen))))))
+
+(test a-click-on-a-match-chooses-it
+  (let ((state (make-palette-state '("open" "quit")))
+        (buffer (buffer (rect 0 0 24 8))))
+    (render-stateful (make-command-palette :width '(:length 20) :height '(:length 6))
+                     (buffer-area buffer) buffer state)
+    (let ((row (position-if (lambda (line) (search "quit" line)) (buffer-row-strings buffer))))
+      (is (equal "quit" (nth-value 1 (palette-handle-event
+                                      state (mouse-event :down :left 4 row)))))
+      (is (null (palette-handle-event state (mouse-event :down :left 0 0)))))))
