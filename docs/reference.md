@@ -11593,6 +11593,21 @@ The LIST-STATE of the selected match.
 
 True if OBJECT is a PALETTE-STATE.
 
+### Module `radio-group`
+
+One choice out of a few, one per line.
+
+#### `radio-group-handle-event`
+
+*Function*
+
+```lisp
+(radio-group-handle-event selected count event)
+```
+
+The index that EVENT, Up or Down (or k or j), moves the choice to, out of COUNT choices whose
+SELECTED one is chosen, going round at the ends; NIL if EVENT is not one of those keys.
+
 ### Other symbols
 
 #### `checkbox`
@@ -12166,7 +12181,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1220 entries.*
+*1221 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

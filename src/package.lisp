@@ -356,7 +356,7 @@
    ;; radio group
    #:radio-group #:make-radio-group #:radio-group-items #:radio-group-selected
    #:radio-group-focused #:radio-group-style #:radio-group-selected-style
-   #:radio-group-focused-style
+   #:radio-group-focused-style #:radio-group-handle-event
 
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines

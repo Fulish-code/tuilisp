@@ -10,3 +10,9 @@
     (render (make-radio-group :items '("red" "blue" "green") :selected 1)
             (buffer-area buffer) buffer)
     (is (equal '("( ) red  " "(*) blue ") (buffer-row-strings buffer)))))
+
+(test the-arrows-go-round-the-choices
+  (is (= 2 (radio-group-handle-event 0 3 (key-event :up))))
+  (is (= 0 (radio-group-handle-event 2 3 (key-event #\j))))
+  (is (null (radio-group-handle-event 0 3 (key-event :enter))))
+  (is (null (radio-group-handle-event 0 0 (key-event :down)))))

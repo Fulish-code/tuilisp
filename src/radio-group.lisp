@@ -30,3 +30,10 @@
       (documentation 'radio-group-style 'function) "The style of the choices."
       (documentation 'radio-group-selected-style 'function) "The style of the chosen one."
       (documentation 'radio-group-focused-style 'function) "The style of the chosen one with the focus.")
+(defun radio-group-handle-event (selected count event)
+  "The index that EVENT, Up or Down (or k or j), moves the choice to, out of COUNT choices whose
+SELECTED one is chosen, going round at the ends; NIL if EVENT is not one of those keys."
+  (when (and (plusp count) (key-event-p event) (not (eq (key-event-kind event) :release)))
+    (key-case event
+      ((:up #\k) (mod (1- selected) count))
+      ((:down #\j) (mod (1+ selected) count)))))
