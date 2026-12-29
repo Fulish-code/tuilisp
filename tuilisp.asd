@@ -79,6 +79,7 @@
                (:file "button")
                (:file "focus")
                (:file "tree")
+               (:file "notices")
                (:file "documentation"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
@@ -151,6 +152,7 @@
                (:file "button")
                (:file "focus")
                (:file "tree")
+               (:file "notices")
                (:file "documentation"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)

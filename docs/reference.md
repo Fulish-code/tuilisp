@@ -11797,6 +11797,112 @@ The nodes at the top of a tree.
 
 The row of the selected node.
 
+### Module `notices`
+
+Short messages that go away by themselves. The application says how much time passed, so that nothing here reads a clock.
+
+#### `make-notices`
+
+*Function*
+
+```lisp
+(make-notices)
+```
+
+A new, empty queue of NOTICES.
+
+#### `notice`
+
+*Structure*
+
+A message and the seconds it has left.
+
+#### `notice-kind`
+
+*Function*
+
+```lisp
+(notice-kind tuilisp-gen-reference::object)
+```
+
+The kind of a message: :INFO, :WARNING or :ERROR.
+
+#### `notice-left`
+
+*Function*
+
+```lisp
+(notice-left tuilisp-gen-reference::object)
+```
+
+The seconds a message has left.
+
+#### `notice-p`
+
+*Function*
+
+```lisp
+(notice-p tuilisp-gen-reference::object)
+```
+
+True if OBJECT is a message of a queue.
+
+#### `notice-text`
+
+*Function*
+
+```lisp
+(notice-text tuilisp-gen-reference::object)
+```
+
+The text of a message.
+
+#### `notices`
+
+*Structure*
+
+The messages that have not expired, oldest first.
+
+#### `notices-list`
+
+*Function*
+
+```lisp
+(notices-list tuilisp-gen-reference::object)
+```
+
+The messages of a queue, oldest first.
+
+#### `notices-p`
+
+*Function*
+
+```lisp
+(notices-p tuilisp-gen-reference::object)
+```
+
+True if OBJECT is a queue of NOTICES.
+
+#### `notices-push`
+
+*Function*
+
+```lisp
+(notices-push notices text &key (kind :info) (seconds 3))
+```
+
+Add the message TEXT, of KIND :INFO, :WARNING or :ERROR, to be shown for SECONDS.
+
+#### `notices-tick`
+
+*Function*
+
+```lisp
+(notices-tick notices seconds)
+```
+
+Take SECONDS from every message and drop those with no time left. True if any was dropped.
+
 ### Other symbols
 
 #### `button`
@@ -12462,7 +12568,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1249 entries.*
+*1260 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

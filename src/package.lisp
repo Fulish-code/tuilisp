@@ -371,6 +371,10 @@
    #:tree-open-p #:tree-set-open #:tree-rows #:tree-selected-node #:tree-handle-event
    #:tree-view #:make-tree-view #:tree-view-style #:tree-view-highlight-style
 
+   ;; notices
+   #:notice #:notice-p #:notice-text #:notice-kind #:notice-left #:notices #:notices-p
+   #:make-notices #:notices-list #:notices-push #:notices-tick
+
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
    #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines #:buffer-row-strings
