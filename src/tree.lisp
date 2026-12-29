@@ -60,3 +60,32 @@ to find again when the node is chosen."
       (documentation 'tree-state-p 'function) "True if OBJECT is a TREE-STATE."
       (documentation 'tree-state-roots 'function) "The nodes at the top of a tree."
       (documentation 'tree-state-selected 'function) "The row of the selected node.")
+(define-widget tree-view
+    ((highlight-style (style :add-modifier :reversed) :doc "The style of the selected row.")
+     (style (style) :doc "The style of the other rows."))
+  (:documentation "The rows of a TREE-STATE, scrolled so that the selected one is seen.")
+  (:render-stateful (area buffer state)
+    (unless (rect-empty-p area)
+      (let* ((rows (tree-rows state))
+             (height (rect-height area))
+             (selected (max 0 (min (tree-state-selected state) (1- (length rows)))))
+             (offset (max 0 (min (tree-state-offset state) (- (length rows) height)))))
+        (cond ((< selected offset) (setf offset selected))
+              ((>= selected (+ offset height)) (setf offset (- selected height -1))))
+        (setf (tree-state-selected state) selected
+              (tree-state-offset state) offset)
+        (loop for (node . depth) in (nthcdr offset rows)
+              for y from (rect-y area) below (+ (rect-y area) height)
+              for index from offset
+              do (buffer-set-stringn
+                  buffer (rect-x area) y
+                  (format nil "~vA~A ~A" (* 2 depth) ""
+                          (cond ((null (tree-node-children node)) " ")
+                                ((tree-open-p state node) "-")
+                                (t "+"))
+                          (tree-node-label node))
+                  (rect-width area)
+                  (if (= index selected) highlight-style style)))))))
+
+(setf (documentation 'tree-view-style 'function) "The style of the rows of a TREE-VIEW."
+      (documentation 'tree-view-highlight-style 'function) "The style of the selected row.")

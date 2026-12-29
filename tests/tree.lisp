@@ -20,3 +20,14 @@
     (is (equal '(0 1 1 0) (mapcar #'cdr (tree-rows state))))
     (tree-set-open state (tree-selected-node state) nil)
     (is (equal '("src" "README") (row-labels state)))))
+
+(test a-tree-view-indents-and-scrolls-to-the-selection
+  (let ((state (sample-tree))
+        (buffer (buffer (rect 0 0 12 2))))
+    (tree-set-open state (tree-selected-node state) t)
+    (render-stateful (make-tree-view) (buffer-area buffer) buffer state)
+    (is (equal '("- src       " "    a.lisp  ") (buffer-row-strings buffer)))
+    (setf (tree-state-selected state) 99)
+    (buffer-reset buffer)
+    (render-stateful (make-tree-view) (buffer-area buffer) buffer state)
+    (is (equal '("    b.lisp  " "  README    ") (buffer-row-strings buffer)))))

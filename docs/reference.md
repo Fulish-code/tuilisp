@@ -12128,6 +12128,16 @@ Make a spinner widget. The keywords are its slots: tick frames label style label
 
 Make a text-input widget. The keywords are its slots: state style placeholder placeholder-style mask.
 
+#### `make-tree-view`
+
+*Function*
+
+```lisp
+(make-tree-view &rest tuilisp-gen-reference::arguments)
+```
+
+Make a tree-view widget. The keywords are its slots: highlight-style style.
+
 #### `modal`
 
 *Class*
@@ -12401,6 +12411,32 @@ The INPUT-STATE of a TEXT-INPUT.
 
 The style of a TEXT-INPUT.
 
+#### `tree-view`
+
+*Class*
+
+The rows of a TREE-STATE, scrolled so that the selected one is seen.
+
+#### `tree-view-highlight-style`
+
+*Function*
+
+```lisp
+(tree-view-highlight-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the selected row.
+
+#### `tree-view-style`
+
+*Function*
+
+```lisp
+(tree-view-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the rows of a TREE-VIEW.
+
 #### `use-minimum-size`
 
 *Restart name*
@@ -12413,7 +12449,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1244 entries.*
+*1248 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 
