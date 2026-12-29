@@ -1,0 +1,62 @@
+;;;; src/tree.lisp
+;;;;
+;;;; A tree of labelled nodes, some of them open, with one selected.
+
+(in-package #:tuilisp)
+
+(defstruct (tree-node (:constructor %make-tree-node (label children data)) (:copier nil))
+  "A node of a tree."
+  (label "")
+  (children '())
+  (data nil))
+
+(defun tree-node (label &key children data)
+  "A node shown as LABEL, with the CHILDREN nodes under it. DATA is whatever the application wants
+to find again when the node is chosen."
+  (%make-tree-node label children data))
+
+(defstruct (tree-state (:constructor %make-tree-state (roots)) (:copier nil))
+  "Which nodes of a tree are open and which one is selected."
+  (roots '())
+  (open (make-hash-table :test #'eq))
+  (selected 0)
+  (offset 0))
+
+(defun make-tree-state (roots)
+  "A new TREE-STATE over the list of nodes ROOTS, all closed and the first one selected."
+  (%make-tree-state roots))
+
+(defun tree-open-p (state node)
+  "True if the children of NODE are shown."
+  (values (gethash node (tree-state-open state))))
+
+(defun tree-set-open (state node open)
+  "Show the children of NODE if OPEN, hide them otherwise."
+  (if (and open (tree-node-children node))
+      (setf (gethash node (tree-state-open state)) t)
+      (remhash node (tree-state-open state)))
+  state)
+
+(defun tree-rows (state)
+  "The nodes that are shown, top to bottom, each as a cons of the node and its depth."
+  (let ((rows '()))
+    (labels ((walk (node depth)
+               (push (cons node depth) rows)
+               (when (tree-open-p state node)
+                 (dolist (child (tree-node-children node))
+                   (walk child (1+ depth))))))
+      (dolist (root (tree-state-roots state))
+        (walk root 0)))
+    (nreverse rows)))
+
+(defun tree-selected-node (state)
+  "The selected node, or NIL if the tree is empty."
+  (car (nth (tree-state-selected state) (tree-rows state))))
+
+(setf (documentation 'tree-node-p 'function) "True if OBJECT is a node of a tree."
+      (documentation 'tree-node-label 'function) "The text of a node."
+      (documentation 'tree-node-children 'function) "The nodes under a node."
+      (documentation 'tree-node-data 'function) "What the application keeps in a node."
+      (documentation 'tree-state-p 'function) "True if OBJECT is a TREE-STATE."
+      (documentation 'tree-state-roots 'function) "The nodes at the top of a tree."
+      (documentation 'tree-state-selected 'function) "The row of the selected node.")

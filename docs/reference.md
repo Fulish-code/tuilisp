@@ -11637,6 +11637,153 @@ Which field of a form has the keys: Tab goes to the next one and Shift+Tab to th
 The field that EVENT moves the focus to from FOCUSED, one of the list FIELDS: the next one for
 Tab, the one before for Shift+Tab, going round at the ends. NIL if EVENT does not move the focus.
 
+### Module `tree`
+
+A tree of labelled nodes, some of them open, with one selected.
+
+#### `make-tree-state`
+
+*Function*
+
+```lisp
+(make-tree-state roots)
+```
+
+A new TREE-STATE over the list of nodes ROOTS, all closed and the first one selected.
+
+#### `tree-node`
+
+*Function*
+
+```lisp
+(tree-node label &key children data)
+```
+
+A node shown as LABEL, with the CHILDREN nodes under it. DATA is whatever the application wants
+to find again when the node is chosen.
+
+#### `tree-node`
+
+*Structure*
+
+A node of a tree.
+
+#### `tree-node-children`
+
+*Function*
+
+```lisp
+(tree-node-children tuilisp-gen-reference::object)
+```
+
+The nodes under a node.
+
+#### `tree-node-data`
+
+*Function*
+
+```lisp
+(tree-node-data tuilisp-gen-reference::object)
+```
+
+What the application keeps in a node.
+
+#### `tree-node-label`
+
+*Function*
+
+```lisp
+(tree-node-label tuilisp-gen-reference::object)
+```
+
+The text of a node.
+
+#### `tree-node-p`
+
+*Function*
+
+```lisp
+(tree-node-p tuilisp-gen-reference::object)
+```
+
+True if OBJECT is a node of a tree.
+
+#### `tree-open-p`
+
+*Function*
+
+```lisp
+(tree-open-p state node)
+```
+
+True if the children of NODE are shown.
+
+#### `tree-rows`
+
+*Function*
+
+```lisp
+(tree-rows state)
+```
+
+The nodes that are shown, top to bottom, each as a cons of the node and its depth.
+
+#### `tree-selected-node`
+
+*Function*
+
+```lisp
+(tree-selected-node state)
+```
+
+The selected node, or NIL if the tree is empty.
+
+#### `tree-set-open`
+
+*Function*
+
+```lisp
+(tree-set-open state node open)
+```
+
+Show the children of NODE if OPEN, hide them otherwise.
+
+#### `tree-state`
+
+*Structure*
+
+Which nodes of a tree are open and which one is selected.
+
+#### `tree-state-p`
+
+*Function*
+
+```lisp
+(tree-state-p tuilisp-gen-reference::object)
+```
+
+True if OBJECT is a TREE-STATE.
+
+#### `tree-state-roots`
+
+*Function*
+
+```lisp
+(tree-state-roots tuilisp-gen-reference::object)
+```
+
+The nodes at the top of a tree.
+
+#### `tree-state-selected`
+
+*Function*
+
+```lisp
+(tree-state-selected tuilisp-gen-reference::object)
+```
+
+The row of the selected node.
+
 ### Other symbols
 
 #### `button`
@@ -12266,7 +12413,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1229 entries.*
+*1244 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 
