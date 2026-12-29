@@ -14,3 +14,13 @@
     (is (equal '("slow") (mapcar #'notice-text (notices-list notices))))
     (is (notices-tick notices 5))
     (is (null (notices-list notices)))))
+
+(test messages-are-boxed-in-the-top-right-corner
+  (let ((notices (make-notices))
+        (buffer (buffer (rect 0 0 10 4))))
+    (notices-push notices "ok")
+    (notices-push notices "no room")
+    (render-stateful (make-notices-view) (buffer-area buffer) buffer notices)
+    (let ((rows (buffer-row-strings buffer)))
+      (is (search "│ok│" (second rows)))
+      (is (equal "          " (fourth rows))))))

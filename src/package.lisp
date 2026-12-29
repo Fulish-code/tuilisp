@@ -374,6 +374,7 @@
    ;; notices
    #:notice #:notice-p #:notice-text #:notice-kind #:notice-left #:notices #:notices-p
    #:make-notices #:notices-list #:notices-push #:notices-tick
+   #:notices-view #:make-notices-view #:notices-view-width
 
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines

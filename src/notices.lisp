@@ -38,3 +38,26 @@
       (documentation 'notice-text 'function) "The text of a message."
       (documentation 'notice-kind 'function) "The kind of a message: :INFO, :WARNING or :ERROR."
       (documentation 'notice-left 'function) "The seconds a message has left.")
+(define-widget notices-view
+    ((width 32 :doc "The widest a message box gets, in columns."))
+  (:documentation "The messages of a NOTICES queue, boxed one under the other in the top right
+corner, the newest last. Draw it over the rest.")
+  (:render-stateful (area buffer state)
+    (let ((y (rect-y area))
+          (bottom (+ (rect-y area) (rect-height area))))
+      (dolist (notice (notices-list state))
+        (let* ((columns (min (rect-width area) width (+ 2 (string-width (notice-text notice)))))
+               (place (rect (- (+ (rect-x area) (rect-width area)) columns) y columns 3))
+               (color (ecase (notice-kind notice)
+                        (:info :cyan)
+                        (:warning :yellow)
+                        (:error :red))))
+          (when (and (> columns 2) (<= (+ y 3) bottom))
+            (render (make-clear) place buffer)
+            (render (paragraph (notice-text notice)
+                               :block (bordered-block :border-type :rounded
+                                                      :border-style (style :fg color)))
+                    place buffer)
+            (incf y 3)))))))
+
+(setf (documentation 'notices-view-width 'function) "The widest a message box gets.")

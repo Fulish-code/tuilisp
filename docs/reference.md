@@ -12217,6 +12217,16 @@ Make a key-hints widget. The keywords are its slots: hints key-style style separ
 
 Make a modal widget. The keywords are its slots: text title width height scroll style border-style.
 
+#### `make-notices-view`
+
+*Function*
+
+```lisp
+(make-notices-view &rest tuilisp-gen-reference::arguments)
+```
+
+Make a notices-view widget. The keywords are its slots: width.
+
 #### `make-radio-group`
 
 *Function*
@@ -12332,6 +12342,23 @@ The title of a MODAL.
 ```
 
 The width constraint of a MODAL.
+
+#### `notices-view`
+
+*Class*
+
+The messages of a NOTICES queue, boxed one under the other in the top right
+corner, the newest last. Draw it over the rest.
+
+#### `notices-view-width`
+
+*Function*
+
+```lisp
+(notices-view-width &rest tuilisp-gen-reference::arguments)
+```
+
+The widest a message box gets.
 
 #### `radio-group`
 
@@ -12568,7 +12595,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1260 entries.*
+*1263 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 
