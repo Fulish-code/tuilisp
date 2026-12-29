@@ -11608,7 +11608,67 @@ One choice out of a few, one per line.
 The index that EVENT, Up or Down (or k or j), moves the choice to, out of COUNT choices whose
 SELECTED one is chosen, going round at the ends; NIL if EVENT is not one of those keys.
 
+### Module `button`
+
+A label that can be pressed: Enter or Space while it has the focus.
+
+#### `button-pressed-p`
+
+*Function*
+
+```lisp
+(button-pressed-p event)
+```
+
+True if EVENT presses a focused button: Enter or Space.
+
 ### Other symbols
+
+#### `button`
+
+*Class*
+
+A button on one line, drawn as < label >.
+
+#### `button-focused`
+
+*Function*
+
+```lisp
+(button-focused &rest tuilisp-gen-reference::arguments)
+```
+
+Whether a BUTTON has the focus.
+
+#### `button-focused-style`
+
+*Function*
+
+```lisp
+(button-focused-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of a focused BUTTON.
+
+#### `button-label`
+
+*Function*
+
+```lisp
+(button-label &rest tuilisp-gen-reference::arguments)
+```
+
+The label of a BUTTON.
+
+#### `button-style`
+
+*Function*
+
+```lisp
+(button-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of a BUTTON.
 
 #### `checkbox`
 
@@ -11815,6 +11875,16 @@ What separates the hints of a KEY-HINTS.
 ```
 
 The style of the descriptions of a KEY-HINTS.
+
+#### `make-button`
+
+*Function*
+
+```lisp
+(make-button &rest tuilisp-gen-reference::arguments)
+```
+
+Make a button widget. The keywords are its slots: label focused style focused-style.
 
 #### `make-checkbox`
 
@@ -12181,7 +12251,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1221 entries.*
+*1228 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 
