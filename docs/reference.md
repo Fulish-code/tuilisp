@@ -11435,7 +11435,8 @@ A question with two answers, for before something that cannot be undone. The ans
 (confirm-handle-event state event)
 ```
 
-Move the choice or answer, as EVENT says. Returns :YES or :NO when the question is answered,
+Move the choice or answer, as EVENT says. Returns :YES or :NO when the question is answered, by a key
+or a click,
 T if the choice moved and NIL if EVENT was not used. Y and N answer at once, Esc is No and Enter
 takes the choice.
 

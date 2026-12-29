@@ -7,17 +7,24 @@
 
 (defstruct (confirm-state (:constructor %make-confirm-state ()) (:copier nil))
   "Which answer of a CONFIRM is chosen."
-  (choice :no))
+  (choice :no)
+  (places '()))                         ; where each answer was last drawn
 
 (defun make-confirm-state ()
   "A new CONFIRM-STATE, with No chosen."
   (%make-confirm-state))
 
 (defun confirm-handle-event (state event)
-  "Move the choice or answer, as EVENT says. Returns :YES or :NO when the question is answered,
+  "Move the choice or answer, as EVENT says. Returns :YES or :NO when the question is answered, by a key
+or a click,
 T if the choice moved and NIL if EVENT was not used. Y and N answer at once, Esc is No and Enter
 takes the choice."
-  (cond ((or (not (key-event-p event)) (eq (key-event-kind event) :release)) nil)
+  (cond ((mouse-event-p event)
+         (when (and (eq (mouse-event-kind event) :down) (eq (mouse-event-button event) :left))
+           (let ((at (pos (mouse-event-column event) (mouse-event-row event))))
+             (car (find-if (lambda (place) (rect-contains-p (cdr place) at))
+                           (confirm-state-places state))))))
+        ((or (not (key-event-p event)) (eq (key-event-kind event) :release)) nil)
         (t (key-case event
              ((:left :right :tab :back-tab)
               (setf (confirm-state-choice state)
@@ -38,6 +45,7 @@ takes the choice."
     (let* ((width (min (rect-width area)
                        (max 24 (+ 4 (string-width question)) (+ 4 (string-width title)))))
            (place (rect-centered area (list :length width) '(:length 5))))
+      (setf (confirm-state-places state) '())
       (unless (rect-empty-p place)
         (render (make-clear) place buffer)
         (let ((frame (bordered-block :titles (list title) :border-type :rounded)))
@@ -55,7 +63,9 @@ takes the choice."
             (when (< y (+ (rect-y inner) (rect-height inner)))
               (loop for (answer text) in (list (list :yes yes-text) (list :no no-text))
                     while (< x end)
-                    do (buffer-set-stringn buffer x y text (- end x)
+                    do (push (cons answer (rect x y (min (string-width text) (- end x)) 1))
+                             (confirm-state-places state))
+                       (buffer-set-stringn buffer x y text (- end x)
                                            (if (eq (confirm-state-choice state) answer)
                                                chosen-style
                                                (style)))

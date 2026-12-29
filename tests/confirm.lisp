@@ -21,3 +21,15 @@
     (let ((screen (format nil "~{~A~%~}" (buffer-row-strings buffer))))
       (is (search "Delete the file?" screen))
       (is (search "Yes    No" screen)))))
+
+(test a-click-on-an-answer-gives-it
+  (let ((state (make-confirm-state))
+        (buffer (buffer (rect 0 0 30 7))))
+    (render-stateful (make-confirm :question "Sure?") (buffer-area buffer) buffer state)
+    (let* ((rows (buffer-row-strings buffer))
+           (row (position-if (lambda (line) (search "Yes" line)) rows)))
+      (flet ((click (column)
+               (confirm-handle-event state (mouse-event :down :left column row))))
+        (is (eq :yes (click (search "Yes" (nth row rows)))))
+        (is (eq :no (click (search "No" (nth row rows)))))
+        (is (null (click 0)))))))
