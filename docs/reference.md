@@ -11664,6 +11664,7 @@ Move in the tree, as EVENT says. Up and Down (or k and j), Home and End move; Ri
 or goes to its first child; Left closes it or goes to its parent; Enter or Space opens and closes.
 Returns (VALUES :CHOOSE node) for Enter on a node without children, T if EVENT was used and NIL if
 it was not.
+A click on a row does what Enter does on it, and the wheel moves.
 
 #### `tree-node`
 

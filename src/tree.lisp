@@ -20,7 +20,8 @@ to find again when the node is chosen."
   (roots '())
   (open (make-hash-table :test #'eq))
   (selected 0)
-  (offset 0))
+  (offset 0)
+  (area nil))                           ; where it was last drawn
 
 (defun make-tree-state (roots)
   "A new TREE-STATE over the list of nodes ROOTS, all closed and the first one selected."
@@ -60,12 +61,35 @@ to find again when the node is chosen."
       (documentation 'tree-state-p 'function) "True if OBJECT is a TREE-STATE."
       (documentation 'tree-state-roots 'function) "The nodes at the top of a tree."
       (documentation 'tree-state-selected 'function) "The row of the selected node.")
+(defun tree-mouse-event (state event)
+  "What a click or the wheel does to a tree."
+  (let ((area (tree-state-area state))
+        (count (length (tree-rows state))))
+    (when (and area
+               (plusp count)
+               (rect-contains-p area (pos (mouse-event-column event) (mouse-event-row event))))
+      (flet ((select (row)
+               (setf (tree-state-selected state) (max 0 (min row (1- count))))
+               t))
+        (case (mouse-event-kind event)
+          (:scroll-up (select (1- (tree-state-selected state))))
+          (:scroll-down (select (1+ (tree-state-selected state))))
+          (:down
+           (let ((row (+ (tree-state-offset state) (- (mouse-event-row event) (rect-y area)))))
+             (when (and (eq (mouse-event-button event) :left) (< row count))
+               (select row)
+               (tree-handle-event state (key-event :enter))))))))))
+
 (defun tree-handle-event (state event)
   "Move in the tree, as EVENT says. Up and Down (or k and j), Home and End move; Right opens a node
 or goes to its first child; Left closes it or goes to its parent; Enter or Space opens and closes.
 Returns (VALUES :CHOOSE node) for Enter on a node without children, T if EVENT was used and NIL if
-it was not."
-  (if (or (not (key-event-p event)) (eq (key-event-kind event) :release))
+it was not.
+A click on a row does what Enter does on it, and the wheel moves."
+  (cond
+    ((mouse-event-p event) (tree-mouse-event state event))
+    (t
+     (if (or (not (key-event-p event)) (eq (key-event-kind event) :release))
       nil
       (let* ((rows (tree-rows state))
              (index (tree-state-selected state))
@@ -91,13 +115,14 @@ it was not."
                   (cond ((tree-node-children node)
                          (tree-set-open state node (not (tree-open-p state node)))
                          t)
-                        (t (values :choose node))))))))))
+                        (t (values :choose node))))))))))))
 
 (define-widget tree-view
     ((highlight-style (style :add-modifier :reversed) :doc "The style of the selected row.")
      (style (style) :doc "The style of the other rows."))
   (:documentation "The rows of a TREE-STATE, scrolled so that the selected one is seen.")
   (:render-stateful (area buffer state)
+    (setf (tree-state-area state) area)
     (unless (rect-empty-p area)
       (let* ((rows (tree-rows state))
              (height (rect-height area))

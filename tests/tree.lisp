@@ -50,3 +50,16 @@
       (press :down)
       (is (equal "README" (label)))
       (is (null (press #\x))))))
+
+(test a-click-opens-or-chooses-and-the-wheel-moves
+  (let ((state (sample-tree))
+        (buffer (buffer (rect 0 0 12 4))))
+    (render-stateful (make-tree-view) (buffer-area buffer) buffer state)
+    (flet ((mouse (kind row)
+             (tree-handle-event state (mouse-event kind (and (eq kind :down) :left) 1 row))))
+      (mouse :down 0)
+      (is (= 4 (length (tree-rows state))))
+      (is (eq :choose (mouse :down 3)))
+      (mouse :scroll-up 0)
+      (is (= 2 (tree-state-selected state)))
+      (is (null (mouse :down 9))))))
