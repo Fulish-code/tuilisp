@@ -39,6 +39,42 @@ the line; Up and Down walk the history of submitted lines.
 The matching is also there on its own: `(fuzzy-filter "op" items)` keeps the items that have
 those letters in that order, best first.
 
+## Forms
+
+```lisp
+(render-widget frame (make-checkbox :label "Wrap" :checked wrap :focused t) area)
+(render-widget frame (make-radio-group :items '("Red" "Blue") :selected color) area)
+(radio-group-handle-event color 2 message)        ; the new index, or NIL
+(render-widget frame (make-button :label "Save") area)
+(button-pressed-p message)                        ; Enter or Space
+(focus-handle-event field '(:name :save) message) ; the next field on Tab, or NIL
+```
+
+## Tree
+
+```lisp
+(defvar *tree* (make-tree-state (list (tree-node "src" :children (list (tree-node "a.lisp"))))))
+
+(tree-handle-event *tree* message)   ; (VALUES :CHOOSE node) on a leaf, T or NIL
+(render-stateful-widget frame (make-tree-view) area *tree*)
+```
+
+See [`examples/file-tree.lisp`](../examples/file-tree.lisp).
+
+## Notices
+
+```lisp
+(notices-push notices "Saved." :kind :info :seconds 3)
+(notices-tick notices elapsed-seconds)   ; on each tick of the application
+(render-stateful-widget frame (make-notices-view) (frame-area frame) notices)
+```
+
+## The mouse
+
+With the mouse turned on in the application, give its events to the same handlers: a click puts
+the cursor in a text input, answers a confirm dialog, chooses a match of the palette and opens or
+chooses a node of a tree, where the wheel also moves. They remember where they were last drawn.
+
 ## Modal window, spinner and key hints
 
 ```lisp
