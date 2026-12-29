@@ -353,6 +353,11 @@
    #:checkbox #:make-checkbox #:checkbox-label #:checkbox-checked #:checkbox-focused
    #:checkbox-style #:checkbox-focused-style
 
+   ;; radio group
+   #:radio-group #:make-radio-group #:radio-group-items #:radio-group-selected
+   #:radio-group-focused #:radio-group-style #:radio-group-selected-style
+   #:radio-group-focused-style
+
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
    #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines #:buffer-row-strings

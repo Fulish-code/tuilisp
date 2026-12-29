@@ -1,0 +1,32 @@
+;;;; src/radio-group.lisp
+;;;;
+;;;; One choice out of a few, one per line.
+
+(in-package #:tuilisp)
+
+(define-widget radio-group
+    ((items '() :doc "The choices, as strings.")
+     (selected 0 :doc "The index of the chosen one.")
+     (focused nil :doc "Whether the keys go to this group.")
+     (style (style) :doc "The style of the choices.")
+     (selected-style (style :add-modifier :bold) :doc "The style of the chosen one.")
+     (focused-style (style :add-modifier :reversed)
+                    :doc "The style of the chosen one while the group has the focus."))
+  (:documentation "Choices of which one is taken, one per line.")
+  (:render (area buffer)
+    (loop for item in items
+          for index from 0 below (rect-height area)
+          for chosen = (eql index selected)
+          do (buffer-set-stringn buffer (rect-x area) (+ (rect-y area) index)
+                                 (format nil "(~A) ~A" (if chosen "*" " ") item)
+                                 (rect-width area)
+                                 (cond ((not chosen) style)
+                                       (focused focused-style)
+                                       (t selected-style))))))
+
+(setf (documentation 'radio-group-items 'function) "The choices of a RADIO-GROUP."
+      (documentation 'radio-group-selected 'function) "The index of the choice of a RADIO-GROUP."
+      (documentation 'radio-group-focused 'function) "Whether a RADIO-GROUP has the focus."
+      (documentation 'radio-group-style 'function) "The style of the choices."
+      (documentation 'radio-group-selected-style 'function) "The style of the chosen one."
+      (documentation 'radio-group-focused-style 'function) "The style of the chosen one with the focus.")

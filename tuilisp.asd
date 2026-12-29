@@ -75,6 +75,7 @@
                (:file "fuzzy")
                (:file "command-palette")
                (:file "checkbox")
+               (:file "radio-group")
                (:file "documentation"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
@@ -143,6 +144,7 @@
                (:file "fuzzy")
                (:file "command-palette")
                (:file "checkbox")
+               (:file "radio-group")
                (:file "documentation"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)

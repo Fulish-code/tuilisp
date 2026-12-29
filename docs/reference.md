@@ -11851,6 +11851,16 @@ Make a key-hints widget. The keywords are its slots: hints key-style style separ
 
 Make a modal widget. The keywords are its slots: text title width height scroll style border-style.
 
+#### `make-radio-group`
+
+*Function*
+
+```lisp
+(make-radio-group &rest tuilisp-gen-reference::arguments)
+```
+
+Make a radio-group widget. The keywords are its slots: items selected focused style selected-style focused-style.
+
 #### `make-spinner`
 
 *Function*
@@ -11946,6 +11956,72 @@ The title of a MODAL.
 ```
 
 The width constraint of a MODAL.
+
+#### `radio-group`
+
+*Class*
+
+Choices of which one is taken, one per line.
+
+#### `radio-group-focused`
+
+*Function*
+
+```lisp
+(radio-group-focused &rest tuilisp-gen-reference::arguments)
+```
+
+Whether a RADIO-GROUP has the focus.
+
+#### `radio-group-focused-style`
+
+*Function*
+
+```lisp
+(radio-group-focused-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the chosen one with the focus.
+
+#### `radio-group-items`
+
+*Function*
+
+```lisp
+(radio-group-items &rest tuilisp-gen-reference::arguments)
+```
+
+The choices of a RADIO-GROUP.
+
+#### `radio-group-selected`
+
+*Function*
+
+```lisp
+(radio-group-selected &rest tuilisp-gen-reference::arguments)
+```
+
+The index of the choice of a RADIO-GROUP.
+
+#### `radio-group-selected-style`
+
+*Function*
+
+```lisp
+(radio-group-selected-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the chosen one.
+
+#### `radio-group-style`
+
+*Function*
+
+```lisp
+(radio-group-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of the choices.
 
 #### `render-placeholder`
 
@@ -12090,7 +12166,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1212 entries.*
+*1220 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 
