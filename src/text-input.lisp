@@ -16,7 +16,8 @@
   (history '())                         ; submitted lines, newest first
   (history-index nil)                   ; which history entry is shown, or NIL for the draft
   (draft "")
-  (max-length nil))                     ; the most graphemes the text may have, or NIL
+  (max-length nil)                      ; the most graphemes the text may have, or NIL
+  (area nil))                           ; where it was last drawn
 
 (defun input-state-text (state)
   (format nil "~{~A~}" (input-state-graphemes state)))
@@ -105,10 +106,32 @@ is not typed."
     (setf (input-state-history-index state) nil)
     text))
 
+(defun input-column-position (state column)
+  "The number of graphemes before the one drawn at COLUMN of the area."
+  (let ((position (input-state-scroll state))
+        (x 0))
+    (dolist (grapheme (nthcdr position (input-state-graphemes state)) position)
+      (incf x (string-cell-width grapheme))
+      (when (> x column)
+        (return position))
+      (incf position))))
+
+(defun input-click (state event)
+  "Move the cursor to where EVENT, a press of the left button, is. True if it is on the input."
+  (let ((area (input-state-area state)))
+    (when (and area
+               (eq (mouse-event-kind event) :down)
+               (eq (mouse-event-button event) :left)
+               (rect-contains-p area (pos (mouse-event-column event) (mouse-event-row event))))
+      (setf (input-state-cursor state)
+            (input-column-position state (- (mouse-event-column event) (rect-x area))))
+      t)))
+
 (defun input-handle-event (state event)
-  "Edit STATE as EVENT, a key or a paste, says. Returns :SUBMIT for Enter (the line is then in the
+  "Edit STATE as EVENT, a key, a paste or a click where it was last drawn, says. Returns :SUBMIT for Enter (the line is then in the
 history), T if the event was used and NIL if it was not."
   (cond ((paste-event-p event) (input-insert state (paste-event-text event)) t)
+        ((mouse-event-p event) (input-click state event))
         ((or (not (key-event-p event)) (eq (key-event-kind event) :release)) nil)
         (t (let ((code (key-event-code event))
                  (cursor (input-state-cursor state))
@@ -180,6 +203,7 @@ the text needs."
   (:documentation "One line of editable text. Draw it over the state that INPUT-HANDLE-EVENT edits, then
 put the terminal cursor at INPUT-CURSOR-COLUMN.")
   (:render (area buffer)
+    (setf (input-state-area state) area)
     (unless (rect-empty-p area)
       (input-fit-scroll state (rect-width area) mask)
       (if (input-state-graphemes state)

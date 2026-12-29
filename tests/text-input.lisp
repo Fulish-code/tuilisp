@@ -98,3 +98,18 @@
     (input-insert state "xyz")
     (is (equal "xabc" (input-state-text state)))
     (is (= 1 (input-state-cursor state)))))
+
+(test a-click-puts-the-cursor-under-the-pointer
+  (let ((state (make-input-state :text "a中bc"))
+        (buffer (buffer (rect 0 0 12 3))))
+    (flet ((click (column row)
+             (input-handle-event state (mouse-event :down :left column row))))
+      (is (null (click 2 1)))
+      (render (make-text-input :state state) (rect 2 1 8 1) buffer)
+      (is (click 3 1))
+      (is (= 1 (input-state-cursor state)))
+      (is (click 5 1))
+      (is (= 2 (input-state-cursor state)))
+      (is (click 9 1))
+      (is (= 4 (input-state-cursor state)))
+      (is (null (click 2 0))))))

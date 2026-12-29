@@ -11283,7 +11283,7 @@ TEXT-INPUT, if it has one.
 (input-handle-event state event)
 ```
 
-Edit STATE as EVENT, a key or a paste, says. Returns :SUBMIT for Enter (the line is then in the
+Edit STATE as EVENT, a key, a paste or a click where it was last drawn, says. Returns :SUBMIT for Enter (the line is then in the
 history), T if the event was used and NIL if it was not.
 
 #### `input-insert`
