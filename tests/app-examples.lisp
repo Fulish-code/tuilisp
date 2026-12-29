@@ -148,3 +148,15 @@
       (is (screen-contains app "Count: 1"))
       (app-send app (key #\q) :wait t)
       (is (wait-for (lambda () (not (app-running-p app))))))))
+
+(test file-tree-example
+  (load-example "file-tree")
+  (let ((class (find-symbol "FILE-TREE" "TUILISP-FILE-TREE"))
+        (root (find-symbol "*ROOT*" "TUILISP-FILE-TREE")))
+    (progv (list root) (list (namestring (asdf:system-relative-pathname "tuilisp" "scripts/")))
+      (with-test-app (app class :width 50 :height 20 :refresh nil)
+        (app-redraw app :wait t)
+        (is (screen-contains app "gen-reference.lisp"))
+        (app-send app (key :enter) :wait t)
+        (app-send app (key #\q) :wait t)
+        (is (wait-for (lambda () (not (app-running-p app)))))))))
