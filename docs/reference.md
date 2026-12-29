@@ -11595,6 +11595,62 @@ True if OBJECT is a PALETTE-STATE.
 
 ### Other symbols
 
+#### `checkbox`
+
+*Class*
+
+A check box, on one line.
+
+#### `checkbox-checked`
+
+*Function*
+
+```lisp
+(checkbox-checked &rest tuilisp-gen-reference::arguments)
+```
+
+Whether a CHECKBOX is checked.
+
+#### `checkbox-focused`
+
+*Function*
+
+```lisp
+(checkbox-focused &rest tuilisp-gen-reference::arguments)
+```
+
+Whether a CHECKBOX has the focus.
+
+#### `checkbox-focused-style`
+
+*Function*
+
+```lisp
+(checkbox-focused-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of a focused CHECKBOX.
+
+#### `checkbox-label`
+
+*Function*
+
+```lisp
+(checkbox-label &rest tuilisp-gen-reference::arguments)
+```
+
+The label of a CHECKBOX.
+
+#### `checkbox-style`
+
+*Function*
+
+```lisp
+(checkbox-style &rest tuilisp-gen-reference::arguments)
+```
+
+The style of a CHECKBOX.
+
 #### `command-palette`
 
 *Class*
@@ -11744,6 +11800,16 @@ What separates the hints of a KEY-HINTS.
 ```
 
 The style of the descriptions of a KEY-HINTS.
+
+#### `make-checkbox`
+
+*Function*
+
+```lisp
+(make-checkbox &rest tuilisp-gen-reference::arguments)
+```
+
+Make a checkbox widget. The keywords are its slots: label checked focused style focused-style.
 
 #### `make-command-palette`
 
@@ -12024,7 +12090,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1205 entries.*
+*1212 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

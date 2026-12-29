@@ -349,6 +349,10 @@
    #:make-palette-state #:palette-state-items #:palette-state-key #:palette-state-input
    #:palette-state-list #:palette-matches #:palette-handle-event
 
+   ;; check box
+   #:checkbox #:make-checkbox #:checkbox-label #:checkbox-checked #:checkbox-focused
+   #:checkbox-style #:checkbox-focused-style
+
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
    #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines #:buffer-row-strings

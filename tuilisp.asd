@@ -74,6 +74,7 @@
                (:file "confirm")
                (:file "fuzzy")
                (:file "command-palette")
+               (:file "checkbox")
                (:file "documentation"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
@@ -141,6 +142,7 @@
                (:file "confirm")
                (:file "fuzzy")
                (:file "command-palette")
+               (:file "checkbox")
                (:file "documentation"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)
