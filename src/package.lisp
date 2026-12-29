@@ -362,6 +362,9 @@
    #:button #:make-button #:button-label #:button-focused #:button-style #:button-focused-style
    #:button-pressed-p
 
+   ;; focus
+   #:focus-handle-event
+
    ;; test backend
    #:test-backend #:test-backend-p #:make-test-backend #:test-backend-from-lines
    #:test-backend-buffer #:test-backend-cursor-visible #:test-backend-lines #:buffer-row-strings

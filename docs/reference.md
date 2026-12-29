@@ -11622,6 +11622,21 @@ A label that can be pressed: Enter or Space while it has the focus.
 
 True if EVENT presses a focused button: Enter or Space.
 
+### Module `focus`
+
+Which field of a form has the keys: Tab goes to the next one and Shift+Tab to the one before.
+
+#### `focus-handle-event`
+
+*Function*
+
+```lisp
+(focus-handle-event focused fields event)
+```
+
+The field that EVENT moves the focus to from FOCUSED, one of the list FIELDS: the next one for
+Tab, the one before for Shift+Tab, going round at the ends. NIL if EVENT does not move the focus.
+
 ### Other symbols
 
 #### `button`
@@ -12251,7 +12266,7 @@ The name of a restart that functions of the library establish; see their documen
 
 The name of a restart that functions of the library establish; see their documentation.
 
-*1228 entries.*
+*1229 entries.*
 
 ## System `tuilisp-ansi`, package `tuilisp-ansi`
 

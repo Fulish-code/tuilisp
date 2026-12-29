@@ -77,6 +77,7 @@
                (:file "checkbox")
                (:file "radio-group")
                (:file "button")
+               (:file "focus")
                (:file "documentation"))
   :in-order-to ((test-op (test-op "tuilisp/tests"))))
 
@@ -147,6 +148,7 @@
                (:file "checkbox")
                (:file "radio-group")
                (:file "button")
+               (:file "focus")
                (:file "documentation"))
   :perform (test-op (op c)
              (unless (symbol-call :tuilisp/tests :run-tests)
