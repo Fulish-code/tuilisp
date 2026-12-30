@@ -26,7 +26,7 @@ takes the choice."
                            (confirm-state-places state))))))
         ((or (not (key-event-p event)) (eq (key-event-kind event) :release)) nil)
         (t (key-case event
-             ((:left :right :tab :back-tab)
+             ((:left :right :tab :backtab (:shift :backtab))
               (setf (confirm-state-choice state)
                     (if (eq (confirm-state-choice state) :yes) :no :yes))
               t)

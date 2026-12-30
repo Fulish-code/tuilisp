@@ -33,3 +33,8 @@
         (is (eq :yes (click (search "Yes" (nth row rows)))))
         (is (eq :no (click (search "No" (nth row rows)))))
         (is (null (click 0)))))))
+
+(test shift-tab-moves-the-choice
+  (let ((state (make-confirm-state)))
+    (is (eq t (confirm-handle-event state (key-event :backtab :modifiers :shift))))
+    (is (eq :yes (confirm-state-choice state)))))
