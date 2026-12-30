@@ -215,8 +215,14 @@ put the terminal cursor at INPUT-CURSOR-COLUMN.")
       (input-fit-scroll state (rect-width area) mask)
       (if (input-state-graphemes state)
           (buffer-set-stringn buffer (rect-x area) (rect-y area)
-                              (format nil "~{~A~}" (nthcdr (input-state-scroll state)
-                                                           (input-shown-graphemes state mask)))
+                              ;; only the graphemes that may be seen are put together
+                              (format nil "~{~A~}"
+                                      (loop with used = 0
+                                            for grapheme in (nthcdr (input-state-scroll state)
+                                                                    (input-shown-graphemes state mask))
+                                            while (< used (rect-width area))
+                                            collect grapheme
+                                            do (incf used (string-cell-width grapheme))))
                               (rect-width area) style)
           (buffer-set-stringn buffer (rect-x area) (rect-y area) placeholder
                               (rect-width area) placeholder-style)))))
