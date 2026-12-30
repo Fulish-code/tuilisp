@@ -113,3 +113,13 @@
       (is (click 9 1))
       (is (= 4 (input-state-cursor state)))
       (is (null (click 2 0))))))
+
+(test a-long-line-shows-its-end-and-then-its-start
+  (let ((state (make-input-state :text (concatenate 'string "ab" (make-string 20000 :initial-element #\x) "yz")))
+        (buffer (buffer (rect 0 0 6 1))))
+    (render (make-text-input :state state) (buffer-area buffer) buffer)
+    (is (equal '("xxxyz ") (buffer-row-strings buffer)))
+    (is (= 5 (input-cursor-column state)))
+    (input-handle-event state (key-event :home))
+    (render (make-text-input :state state) (buffer-area buffer) buffer)
+    (is (equal '("abxxxx") (buffer-row-strings buffer)))))

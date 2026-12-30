@@ -179,20 +179,27 @@ history), T if the event was used and NIL if it was not."
       (make-list (length (input-state-graphemes state)) :initial-element (string mask))
       (input-state-graphemes state)))
 
+(defun input-first-fitting (widths end room)
+  "The leftmost index from which the WIDTHS up to END add up to ROOM columns at most."
+  (let ((start end)
+        (used 0))
+    (loop while (plusp start)
+          do (incf used (svref widths (1- start)))
+             (when (> used room) (return))
+             (decf start))
+    start))
+
 (defun input-fit-scroll (state width mask)
   "Move the scroll of STATE so that the cursor is within WIDTH columns, and no further left than
-the text needs."
-  (let* ((graphemes (input-shown-graphemes state mask))
+the text needs. It takes time in proportion to the length of the text."
+  (let* ((widths (map 'simple-vector #'string-cell-width (input-shown-graphemes state mask)))
          (cursor (input-state-cursor state))
-         (scroll (min (input-state-scroll state) cursor)))
-    (flet ((before-cursor () (input-graphemes-width (subseq graphemes scroll cursor))))
-      ;; one column is kept for the cursor itself
-      (loop while (and (< scroll cursor) (> (before-cursor) (max 0 (1- width))))
-            do (incf scroll))
-      (loop while (and (plusp scroll)
-                       (< (input-graphemes-width (nthcdr (1- scroll) graphemes)) width))
-            do (decf scroll)))
-    (setf (input-state-scroll state) scroll)))
+         ;; one column is kept for the cursor itself
+         (room (max 0 (1- width))))
+    (setf (input-state-scroll state)
+          (min (max (min (input-state-scroll state) cursor)
+                    (input-first-fitting widths cursor room))
+               (input-first-fitting widths (length widths) room)))))
 
 (define-widget text-input
     ((state nil :doc "The INPUT-STATE shown and scrolled.")
