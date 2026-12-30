@@ -37,20 +37,37 @@
           (values :choose item))))))
 
 (defun palette-handle-event (state event)
-  "Type, move or choose, as EVENT says. Returns (VALUES :CHOOSE item) for Enter on a match,
-:CANCEL for Esc, the same as Enter for a click on a
-match, T if EVENT was used and NIL if it was not."
+  "Type, move or choose, as EVENT says. Up and Down (or Ctrl+P and Ctrl+N) move, PageUp and
+PageDown move by a windowful. Returns (VALUES :CHOOSE item) for Enter or a click on a match,
+:CANCEL for Esc, T if EVENT was used and NIL if it was not."
   (flet ((select (step)
            (let ((count (length (palette-matches state)))
                  (list (palette-state-list state)))
              (when (plusp count)
                (list-state-select list (mod (+ (or (list-state-selected list) 0) step) count))))
+           t)
+         (page (step)
+           (let ((count (length (palette-matches state)))
+                 (list (palette-state-list state))
+                 (height (if (palette-state-area state)
+                             (rect-height (palette-state-area state))
+                             10)))
+             (when (plusp count)
+               (list-state-select list (max 0 (min (1- count)
+                                                   (+ (or (list-state-selected list) 0)
+                                                      (* step height)))))))
            t))
     (cond ((mouse-event-p event) (palette-click state event))
           ((and (key-event-p event) (eq (key-event-kind event) :release)) nil)
           ((and (key-event-p event) (key-event-matches-p event :escape)) :cancel)
-          ((and (key-event-p event) (key-event-matches-p event :up)) (select -1))
-          ((and (key-event-p event) (key-event-matches-p event :down)) (select 1))
+          ((and (key-event-p event) (or (key-event-matches-p event :up)
+                                        (key-event-matches-p event #\p :control)))
+           (select -1))
+          ((and (key-event-p event) (or (key-event-matches-p event :down)
+                                        (key-event-matches-p event #\n :control)))
+           (select 1))
+          ((and (key-event-p event) (key-event-matches-p event :page-up)) (page -1))
+          ((and (key-event-p event) (key-event-matches-p event :page-down)) (page 1))
           ((and (key-event-p event) (key-event-matches-p event :enter))
            (let* ((matches (palette-matches state))
                   (item (nth (or (list-state-selected (palette-state-list state)) 0) matches)))

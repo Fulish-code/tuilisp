@@ -44,3 +44,16 @@
     (palette-handle-event state (key-event #\z))
     (render-stateful (make-command-palette) (buffer-area buffer) buffer state)
     (is (search "No matches" (format nil "~{~A~}" (buffer-row-strings buffer))))))
+
+(test control-keys-and-pages-move-in-the-matches
+  (let ((state (make-palette-state (loop for i below 30 collect (format nil "item ~D" i)))))
+    (flet ((selected () (list-state-selected (tuilisp::palette-state-list state))))
+      (palette-handle-event state (key-event #\n :modifiers '(:control)))
+      (palette-handle-event state (key-event #\n :modifiers '(:control)))
+      (palette-handle-event state (key-event #\p :modifiers '(:control)))
+      (is (= 1 (selected)))
+      (palette-handle-event state (key-event :page-down))
+      (is (= 11 (selected)))
+      (palette-handle-event state (key-event :page-up))
+      (palette-handle-event state (key-event :page-up))
+      (is (= 0 (selected))))))
