@@ -86,11 +86,15 @@ over a PALETTE-STATE.")
                 (setf (palette-state-area state)
                       (rect (rect-x inner) (1+ (rect-y inner)) (rect-width inner)
                             (1- (rect-height inner))))
-                (render-stateful
-                 (make-list-widget (mapcar (palette-state-key state) (palette-matches state))
-                                   :highlight-style highlight-style)
-                 (palette-state-area state)
-                 buffer (palette-state-list state))))))))))
+                (let ((matches (palette-matches state)))
+                  (if matches
+                      (render-stateful
+                       (make-list-widget (mapcar (palette-state-key state) matches)
+                                         :highlight-style highlight-style)
+                       (palette-state-area state)
+                       buffer (palette-state-list state))
+                      (render (paragraph "No matches" :style (style :fg :dark-gray))
+                              (palette-state-area state) buffer)))))))))))
 
 (setf (documentation 'palette-state-p 'function) "True if OBJECT is a PALETTE-STATE."
       (documentation 'palette-state-items 'function) "All the commands of a PALETTE-STATE."

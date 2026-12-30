@@ -37,3 +37,10 @@
       (is (equal "quit" (nth-value 1 (palette-handle-event
                                       state (mouse-event :down :left 4 row)))))
       (is (null (palette-handle-event state (mouse-event :down :left 0 0)))))))
+
+(test the-window-says-that-nothing-matches
+  (let ((state (make-palette-state '("open" "close")))
+        (buffer (buffer (rect 0 0 30 10))))
+    (palette-handle-event state (key-event #\z))
+    (render-stateful (make-command-palette) (buffer-area buffer) buffer state)
+    (is (search "No matches" (format nil "~{~A~}" (buffer-row-strings buffer))))))
