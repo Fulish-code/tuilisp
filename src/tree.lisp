@@ -93,7 +93,7 @@ NODE takes its place if it was under it."
                (tree-handle-event state (key-event :enter))))))))))
 
 (defun tree-handle-event (state event)
-  "Move in the tree, as EVENT says. Up and Down (or k and j), Home and End move; Right opens a node
+  "Move in the tree, as EVENT says. Up and Down (or k and j), PageUp, PageDown, Home and End move; Right opens a node
 or goes to its first child; Left closes it or goes to its parent; Enter or Space opens and closes.
 Returns (VALUES :CHOOSE node) for Enter on a node without children, T if EVENT was used and NIL if
 it was not.
@@ -106,7 +106,9 @@ A click on a row does what Enter does on it, and the wheel moves."
       (let* ((rows (tree-rows state))
              (index (tree-state-selected state))
              (node (car (nth index rows)))
-             (depth (cdr (nth index rows))))
+             (depth (cdr (nth index rows)))
+             (page (let ((area (tree-state-area state)))
+                     (if area (max 1 (rect-height area)) 10))))
         (flet ((select (row)
                  (setf (tree-state-selected state) (max 0 (min row (1- (length rows)))))
                  t))
@@ -114,6 +116,8 @@ A click on a row does what Enter does on it, and the wheel moves."
                (key-case event
                  ((:up #\k) (select (1- index)))
                  ((:down #\j) (select (1+ index)))
+                 (:page-up (select (- index page)))
+                 (:page-down (select (+ index page)))
                  (:home (select 0))
                  (:end (select (1- (length rows))))
                  (:right (cond ((not (tree-node-children node)) t)

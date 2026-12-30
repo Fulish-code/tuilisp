@@ -77,3 +77,12 @@
     (tree-handle-event state (key-event :up))
     (tree-set-open state a nil)
     (is (eq a (tree-selected-node state)))))
+
+(test page-keys-move-a-screenful
+  (let ((state (make-tree-state (loop for i below 30 collect (tree-node (format nil "~D" i))))))
+    (render-stateful (make-tree-view) (rect 0 0 8 5) (buffer (rect 0 0 8 5)) state)
+    (tree-handle-event state (key-event :page-down))
+    (tree-handle-event state (key-event :page-down))
+    (is (= 10 (tree-state-selected state)))
+    (tree-handle-event state (key-event :page-up))
+    (is (= 5 (tree-state-selected state)))))
