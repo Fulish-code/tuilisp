@@ -22,6 +22,7 @@
            (cons "Show the schema" (show :schema))
            (cons "Write a statement" (lambda () (setf (explorer-focus explorer) :input)))
            (cons "Export the rows to a CSV file" (lambda () (export-result explorer)))
+           (cons "Export the rows to a JSON file" (lambda () (export-result explorer "json")))
            (cons "Reload the tables" (lambda () (reload-objects explorer) (load-object explorer)))
            (cons "Show the keys" (lambda () (open-help explorer)))
            (cons "Quit" (constantly :quit))))))

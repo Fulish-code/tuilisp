@@ -57,7 +57,7 @@ From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite
 | Results | `/` keeps the rows that hold a text, in any column and any case; Enter keeps it, Esc clears it |
 | Results | `o` orders the rows that were read by the selected column: ascending, descending, as read |
 | Schema | the columns, then the SQL of the table or view, of its indexes and of its triggers |
-| Results | `e` writes the rows to a new CSV file in the current directory |
+| Results | `e` writes the rows to a new CSV file in the current directory, `E` to a JSON file |
 | Results and schema | Arrows (or `h` `j` `k` `l`) move and scroll, PageUp/PageDown, Home/End, Esc back to the tables |
 | SQL line | Enter runs, Up/Down history, Left/Right (Ctrl: by word), Home/End or Ctrl+A/E, Ctrl+U/K/W erase, Esc leaves |
 
@@ -95,7 +95,7 @@ lines. Use `--no-history` if statements may hold something private.
 | `src/ask.lisp`, `src/commands.lisp`, `src/mouse.lisp` | Asking before data is lost, the command palette, the mouse |
 | `src/detail.lisp` | The window over the screen that shows a long text |
 | `src/sort.lisp` | Ordering the rows of a result |
-| `src/export.lisp` | Writing a result as CSV |
+| `src/export.lisp` | Writing a result as CSV or JSON |
 
 ## Tests
 

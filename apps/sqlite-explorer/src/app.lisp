@@ -257,6 +257,7 @@ are exported to EXPORT-DIRECTORY, the current directory if it is NIL."
                (#\v (unless schema (open-row explorer)))
                (#\o (unless schema (sort-by-column explorer)))
                (#\e (unless schema (export-result explorer)))
+               (#\E (unless schema (export-result explorer "json")))
                (:escape (setf (explorer-focus explorer) :objects))))))))
 
 (defmethod app-update ((explorer explorer) message)

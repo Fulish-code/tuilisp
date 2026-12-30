@@ -75,7 +75,7 @@ Enter            the whole value of the cell
 v                the whole row
 /                filter the rows
 o                order by the column: up, down, as read
-e                export to a CSV file
+e / E            export to a CSV / JSON file
 Esc              back to the tables
 
 In the SQL line

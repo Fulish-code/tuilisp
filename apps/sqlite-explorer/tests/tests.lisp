@@ -172,6 +172,12 @@
     (is (string= "\"a,b\"" (field "a,b")))
     (is (string= "\"say \"\"hi\"\"\"" (field "say \"hi\"")))))
 
+(test a-result-as-json
+  (let* ((source "[{\"id\":1,\"note\":\"say \\\"hi\\\"\",\"x\":null}]")
+         (result (tuilisp-sqlite::read-output (make-string-input-stream source) 10))
+         (json (with-output-to-string (out) (tuilisp-sqlite::write-json result out))))
+    (is (search "{\"id\":1,\"note\":\"say \\\"hi\\\"\",\"x\":null}" json))))
+
 (test e-exports-the-result-without-replacing-a-file
   (let* ((directory (uiop:ensure-directory-pathname
                      (merge-pathnames (format nil "tuilisp-export-~D" (random 1000000000
@@ -185,6 +191,8 @@
            (send state :enter #\e #\e)
            (is (probe-file (merge-pathnames "shop-books.csv" directory)))
            (is (probe-file (merge-pathnames "shop-books-2.csv" directory)))
+           (send state #\E)
+           (is (probe-file (merge-pathnames "shop-books.json" directory)))
            (is (search "Exported 2 rows" (screen state 100 16)))
            (let ((lines (uiop:read-file-lines (merge-pathnames "shop-books.csv" directory)
                                               :external-format :utf-8)))
