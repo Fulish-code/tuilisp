@@ -18,3 +18,9 @@
   (is (equal '("open" "stop it") (fuzzy-filter "op" '("stop it" "close" "open"))))
   (is (equal '("b" "a") (fuzzy-filter "" '("b" "a"))))
   (is (equal '((2 "quit")) (fuzzy-filter "q" '((1 "open") (2 "quit")) :key #'second))))
+
+(test the-best-places-are-used-not-the-first-ones
+  ;; the F that starts a word, not the one inside "profile"
+  (is (equal '(9) (nth-value 1 (fuzzy-match "f" "profile: file"))))
+  (is (equal '(3 4 5) (nth-value 1 (fuzzy-match "cat" "ca cat"))))
+  (is (equal '("new file" "profile") (fuzzy-filter "fi" '("profile" "new file")))))

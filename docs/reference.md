@@ -11501,7 +11501,8 @@ their order, so an empty PATTERN returns them all as they were.
 
 If the characters of PATTERN appear in STRING in order, a score, higher for a better match, and
 as a second value the positions matched. Otherwise NIL. Letters that follow each other and letters
-that start a word score more.
+that start a word score more, and of all the places the letters may be taken from, the ones that
+score the most are used.
 
 ### Module `command-palette`
 
