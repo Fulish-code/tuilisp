@@ -61,6 +61,8 @@
    (status :initform "" :accessor explorer-status)
    (error-message :initform nil :accessor explorer-error)
    (page :initform 10 :accessor explorer-page)
+   (palette :initform nil :accessor explorer-palette
+            :documentation "The PALETTE-STATE of the command palette while it is open, or NIL.")
    (pending :initform nil :accessor explorer-pending
             :documentation "NIL, or (SQL . CONFIRM-STATE) of a statement that waits for a yes.")
    (detail :initform nil :accessor explorer-detail
@@ -255,6 +257,11 @@ are exported to EXPORT-DIRECTORY, the current directory if it is NIL."
   (cond ((explorer-pending explorer)
          (confirm-key explorer message)
          nil)
+        ((explorer-palette explorer)
+         (palette-key explorer message))
+        ((key-event-matches-p message #\p :control)
+         (open-palette explorer)
+         nil)
         ((explorer-detail explorer)
          (when (key-event-p message)
            (detail-key explorer message))
@@ -386,7 +393,7 @@ selected column in view."
 
 (defun help-hints (explorer)
   (case (explorer-focus explorer)
-    (:objects '(("Tab" "focus") ("up/down" "table") ("Enter" "open") ("?" "keys") ("1" "data")
+    (:objects '(("Ctrl+P" "commands") ("Tab" "focus") ("up/down" "table") ("Enter" "open") ("?" "keys") ("1" "data")
                 ("2" "schema") ("r" "reload") ("q" "quit")))
     (:results '(("Tab" "focus") ("arrows" "move") ("/" "filter") ("Enter" "cell") ("v" "row")
                 ("?" "keys") ("q" "quit")))
@@ -425,5 +432,8 @@ selected column in view."
       (render-widget frame (make-key-hints :hints (help-hints explorer)) help))
     (when (explorer-detail explorer)
       (draw-detail explorer frame (frame-area frame)))
+    (when (explorer-palette explorer)
+      (render-stateful-widget frame (make-command-palette) (frame-area frame)
+                              (explorer-palette explorer)))
     (when (explorer-pending explorer)
       (draw-confirm explorer frame))))

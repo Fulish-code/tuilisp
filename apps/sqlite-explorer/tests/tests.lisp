@@ -393,3 +393,18 @@
   (is (tuilisp-sqlite::destructive-p "-- x
 update a set b = 1"))
   (is (not (tuilisp-sqlite::destructive-p "insert into a values ('delete')"))))
+
+(test ctrl-p-runs-a-command-by-name
+  (let ((state (memory-explorer)))
+    (send state (key #\p :control))
+    (is (search "Open cheap" (screen state 70 16)))
+    (loop for char across "cheap" do (send state char))
+    (send state :enter)
+    (is (search "cheap one" (screen state 70 16)))
+    (send state (key #\p :control))
+    (loop for char across "schema" do (send state char))
+    (send state :enter)
+    (is (search "CREATE TABLE cheap" (screen state 70 16)))
+    (send state (key #\p :control))
+    (loop for char across "quit" do (send state char))
+    (is (eq :quit (app-update state (key :enter))))))
