@@ -61,6 +61,12 @@
    (status :initform "" :accessor explorer-status)
    (error-message :initform nil :accessor explorer-error)
    (page :initform 10 :accessor explorer-page)
+   (objects-area :initform nil :accessor explorer-objects-area
+                 :documentation "Where the names of the tables were last drawn.")
+   (rows-area :initform nil :accessor explorer-rows-area
+              :documentation "Where the rows of the data were last drawn, or NIL.")
+   (content-area :initform nil :accessor explorer-content-area)
+   (query-area :initform nil :accessor explorer-query-area)
    (palette :initform nil :accessor explorer-palette
             :documentation "The PALETTE-STATE of the command palette while it is open, or NIL.")
    (pending :initform nil :accessor explorer-pending
@@ -266,6 +272,9 @@ are exported to EXPORT-DIRECTORY, the current directory if it is NIL."
          (when (key-event-p message)
            (detail-key explorer message))
          nil)
+        ((mouse-event-p message)
+         (mouse explorer message)
+         nil)
         ((eq (explorer-focus explorer) :filter)
          (let ((filter (explorer-filter explorer))
                (before (input-state-text (explorer-filter explorer))))
@@ -304,6 +313,7 @@ are exported to EXPORT-DIRECTORY, the current directory if it is NIL."
                   :border-style (if focused (style :fg :yellow) (style :fg :dark-gray))))
 
 (defun draw-objects (explorer frame area)
+  (setf (explorer-objects-area explorer) (block-inner (panel "Tables" nil) area))
   (render-stateful-widget
    frame
    (make-list-widget
@@ -346,6 +356,11 @@ selected column in view."
                (count (length widths))
                (state (explorer-table-state explorer)))
           (table-state-select-column state (- (explorer-column explorer) first))
+          ;; the first line inside the border is the header
+          (let ((inside (block-inner block area)))
+            (setf (explorer-rows-area explorer)
+                  (rect (rect-x inside) (1+ (rect-y inside)) (rect-width inside)
+                        (max 0 (1- (rect-height inside))))))
           (flet ((slice (list) (subseq list first (+ first count))))
             (render-stateful-widget
              frame
@@ -365,6 +380,8 @@ selected column in view."
          (block (panel (format nil "~A~:[~; (schema)~]~@[ (filter: ~A)~]" (explorer-title explorer)
                                schema (and (not schema) (string/= filter "") (printable filter)))
                        (eq (explorer-focus explorer) :results))))
+    (setf (explorer-content-area explorer) area
+          (explorer-rows-area explorer) nil)
     (if (eq (explorer-tab explorer) :schema)
         (progn
           (setf (explorer-page explorer) (max 1 (- (rect-height area) 2)))
@@ -421,6 +438,7 @@ selected column in view."
              (inner (block-inner block query))
              (state (if filtering (explorer-filter explorer) (explorer-input explorer))))
         (render-widget frame block query)
+        (setf (explorer-query-area explorer) query)
         (render-widget frame (make-text-input :state state
                                               :placeholder (if filtering
                                                                "text to look for"

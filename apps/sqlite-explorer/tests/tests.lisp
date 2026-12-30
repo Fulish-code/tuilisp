@@ -408,3 +408,34 @@ update a set b = 1"))
     (send state (key #\p :control))
     (loop for char across "quit" do (send state char))
     (is (eq :quit (app-update state (key :enter))))))
+
+(defun click (state column row)
+  (send state (mouse-event :down :left column row)))
+
+(defun cell-of (state text)
+  "The column and row where TEXT is first drawn."
+  (let ((lines (uiop:split-string (screen state 70 16) :separator '(#\Newline))))
+    (loop for line in lines
+          for row from 0
+          for column = (search text line)
+          when column return (values column row))))
+
+(test a-click-chooses-a-table-a-cell-and-the-sql-line
+  (let ((state (memory-explorer)))
+    (multiple-value-bind (column row) (cell-of state "cheap (view)")
+      (click state column row))
+    (is (search "cheap one" (screen state 70 16)))
+    (multiple-value-bind (column row) (cell-of state "two")
+      (click state column row))
+    (is (search "col 2/4  row 2, title = two" (screen state 70 16)))
+    (multiple-value-bind (column row) (cell-of state "Enter runs it")
+      (click state column row))
+    (is (eq :input (tuilisp-sqlite::explorer-focus state)))))
+
+(test the-wheel-moves-what-it-is-over
+  (let ((state (memory-explorer)))
+    (screen state 70 16)
+    (send state (mouse-event :scroll-down nil 3 3))
+    (is (search "cheap one" (screen state 70 16)))
+    (send state (mouse-event :scroll-down nil 40 4))
+    (is (= 1 (table-state-selected (tuilisp-sqlite::explorer-table-state state))))))

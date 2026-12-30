@@ -20,6 +20,7 @@
                (:file "export")
                (:file "ask")
                (:file "commands")
+               (:file "mouse")
                (:file "main"))
   :in-order-to ((test-op (test-op "tuilisp-sqlite/tests"))))
 
