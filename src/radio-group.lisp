@@ -14,15 +14,18 @@
                     :doc "The style of the chosen one while the group has the focus."))
   (:documentation "Choices of which one is taken, one per line.")
   (:render (area buffer)
-    (loop for item in items
-          for index from 0 below (rect-height area)
-          for chosen = (eql index selected)
-          do (buffer-set-stringn buffer (rect-x area) (+ (rect-y area) index)
-                                 (format nil "(~A) ~A" (if chosen "*" " ") item)
-                                 (rect-width area)
-                                 (cond ((not chosen) style)
-                                       (focused focused-style)
-                                       (t selected-style))))))
+    ;; when they do not all fit, the chosen one is the last shown, if it is past the first ones
+    (let ((first (if selected (max 0 (- selected (rect-height area) -1)) 0)))
+      (loop for item in (nthcdr first items)
+            for index from first
+            for y from (rect-y area) below (+ (rect-y area) (rect-height area))
+            for chosen = (eql index selected)
+            do (buffer-set-stringn buffer (rect-x area) y
+                                   (format nil "(~A) ~A" (if chosen "*" " ") item)
+                                   (rect-width area)
+                                   (cond ((not chosen) style)
+                                         (focused focused-style)
+                                         (t selected-style)))))))
 
 (setf (documentation 'radio-group-items 'function) "The choices of a RADIO-GROUP."
       (documentation 'radio-group-selected 'function) "The index of the choice of a RADIO-GROUP."
