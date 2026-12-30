@@ -28,6 +28,9 @@ the line; Up and Down walk the history of submitted lines.
                         question)
 ```
 
+`y` and `n` answer at once; the arrows, Tab and Shift+Tab move between the two buttons, and Enter
+takes the one chosen. Esc is a no. A long question is wrapped onto more lines.
+
 ## Command palette
 
 ```lisp
@@ -35,6 +38,9 @@ the line; Up and Down walk the history of submitted lines.
 (palette-handle-event palette message)  ; (VALUES :CHOOSE item), :CANCEL, T or NIL
 (render-stateful-widget frame (make-command-palette) (frame-area frame) palette)
 ```
+
+Up and Down, or Ctrl+P and Ctrl+N, move through the matches, PageUp and PageDown by a windowful,
+and the wheel of the mouse by one.
 
 The matching is also there on its own: `(fuzzy-filter "op" items)` keeps the items that have
 those letters in that order, best first.
@@ -58,6 +64,9 @@ those letters in that order, best first.
 (tree-handle-event *tree* message)   ; (VALUES :CHOOSE node) on a leaf, T or NIL
 (render-stateful-widget frame (make-tree-view) area *tree*)
 ```
+
+Up and Down (or `k` and `j`), PageUp, PageDown, Home and End move; Right opens a node or goes to
+its first child, Left closes it or goes to its parent, and Enter or Space opens it or chooses it.
 
 See [`examples/file-tree.lisp`](../examples/file-tree.lisp).
 
