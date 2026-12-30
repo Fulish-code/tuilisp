@@ -11763,7 +11763,8 @@ The selected node, or NIL if the tree is empty.
 (tree-set-open state node open)
 ```
 
-Show the children of NODE if OPEN, hide them otherwise.
+Show the children of NODE if OPEN, hide them otherwise. The selected node stays selected, or
+NODE takes its place if it was under it.
 
 #### `tree-state`
 

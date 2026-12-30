@@ -63,3 +63,17 @@
       (mouse :scroll-up 0)
       (is (= 2 (tree-state-selected state)))
       (is (null (mouse :down 9))))))
+
+(test closing-a-node-keeps-the-selection-on-its-node
+  (let* ((b (tree-node "b"))
+         (a (tree-node "a" :children (list (tree-node "a1") (tree-node "a2"))))
+         (state (make-tree-state (list a b))))
+    (tree-set-open state a t)
+    (tree-handle-event state (key-event :end))
+    (tree-set-open state a nil)
+    (is (eq b (tree-selected-node state)))
+    (tree-set-open state a t)
+    (is (eq b (tree-selected-node state)))
+    (tree-handle-event state (key-event :up))
+    (tree-set-open state a nil)
+    (is (eq a (tree-selected-node state)))))

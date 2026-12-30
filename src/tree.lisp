@@ -31,13 +31,6 @@ to find again when the node is chosen."
   "True if the children of NODE are shown."
   (values (gethash node (tree-state-open state))))
 
-(defun tree-set-open (state node open)
-  "Show the children of NODE if OPEN, hide them otherwise."
-  (if (and open (tree-node-children node))
-      (setf (gethash node (tree-state-open state)) t)
-      (remhash node (tree-state-open state)))
-  state)
-
 (defun tree-rows (state)
   "The nodes that are shown, top to bottom, each as a cons of the node and its depth."
   (let ((rows '()))
@@ -53,6 +46,25 @@ to find again when the node is chosen."
 (defun tree-selected-node (state)
   "The selected node, or NIL if the tree is empty."
   (car (nth (tree-state-selected state) (tree-rows state))))
+
+(defun tree-set-open (state node open)
+  "Show the children of NODE if OPEN, hide them otherwise. The selected node stays selected, or
+NODE takes its place if it was under it."
+  (let ((open (and open (tree-node-children node) t))
+        ;; nothing above the first row can change, so it needs no looking for
+        (selected (and (plusp (tree-state-selected state)) (tree-selected-node state))))
+    (unless (eq open (tree-open-p state node))
+      (if open
+          (setf (gethash node (tree-state-open state)) t)
+          (remhash node (tree-state-open state)))
+      (when selected
+        (let ((rows (tree-rows state)))
+          (setf (tree-state-selected state)
+                ;; the same node, or the closed one that now hides it
+                (or (position selected rows :key #'car)
+                    (position node rows :key #'car)
+                    0))))))
+  state)
 
 (setf (documentation 'tree-node-p 'function) "True if OBJECT is a node of a tree."
       (documentation 'tree-node-label 'function) "The text of a node."
