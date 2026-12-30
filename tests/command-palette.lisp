@@ -57,3 +57,14 @@
       (palette-handle-event state (key-event :page-up))
       (palette-handle-event state (key-event :page-up))
       (is (= 0 (selected))))))
+
+(test the-wheel-moves-the-selection-and-stops-at-the-ends
+  (let ((state (make-palette-state '("one" "two" "three"))))
+    (flet ((turn (kind) (palette-handle-event state (mouse-event kind nil 0 0)))
+           (chosen () (nth-value 1 (palette-handle-event state (key-event :enter)))))
+      (turn :scroll-up)
+      (is (equal "one" (chosen)))
+      (turn :scroll-down)
+      (turn :scroll-down)
+      (turn :scroll-down)
+      (is (equal "three" (chosen))))))

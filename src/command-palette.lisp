@@ -38,13 +38,20 @@
 
 (defun palette-handle-event (state event)
   "Type, move or choose, as EVENT says. Up and Down (or Ctrl+P and Ctrl+N) move, PageUp and
-PageDown move by a windowful. Returns (VALUES :CHOOSE item) for Enter or a click on a match,
+PageDown move by a windowful, the wheel of the mouse by one. Returns (VALUES :CHOOSE item) for Enter or a click on a match,
 :CANCEL for Esc, T if EVENT was used and NIL if it was not."
   (flet ((select (step)
            (let ((count (length (palette-matches state)))
                  (list (palette-state-list state)))
              (when (plusp count)
                (list-state-select list (mod (+ (or (list-state-selected list) 0) step) count))))
+           t)
+         (step-within (step)     ; the wheel stops at the ends
+           (let ((count (length (palette-matches state)))
+                 (list (palette-state-list state)))
+             (when (plusp count)
+               (list-state-select list (max 0 (min (1- count)
+                                                   (+ (or (list-state-selected list) 0) step))))))
            t)
          (page (step)
            (let ((count (length (palette-matches state)))
@@ -57,7 +64,9 @@ PageDown move by a windowful. Returns (VALUES :CHOOSE item) for Enter or a click
                                                    (+ (or (list-state-selected list) 0)
                                                       (* step height)))))))
            t))
-    (cond ((mouse-event-p event) (palette-click state event))
+    (cond ((and (mouse-event-p event) (eq (mouse-event-kind event) :scroll-up)) (step-within -1))
+          ((and (mouse-event-p event) (eq (mouse-event-kind event) :scroll-down)) (step-within 1))
+          ((mouse-event-p event) (palette-click state event))
           ((and (key-event-p event) (eq (key-event-kind event) :release)) nil)
           ((and (key-event-p event) (key-event-matches-p event :escape)) :cancel)
           ((and (key-event-p event) (or (key-event-matches-p event :up)
