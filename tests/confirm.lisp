@@ -38,3 +38,12 @@
   (let ((state (make-confirm-state)))
     (is (eq t (confirm-handle-event state (key-event :backtab :modifiers :shift))))
     (is (eq :yes (confirm-state-choice state)))))
+
+(test a-long-question-takes-the-lines-it-needs
+  (let ((buffer (buffer (rect 0 0 26 8))))
+    (render-stateful (make-confirm :question "Delete every file of the folder? There is no undo.")
+                     (buffer-area buffer) buffer (make-confirm-state))
+    (let ((shown (format nil "~{~A~%~}" (buffer-row-strings buffer))))
+      (is (search "Delete every file" shown))
+      (is (search "undo." shown))
+      (is (search "Yes" shown)))))
