@@ -439,3 +439,6 @@ update a set b = 1"))
     (is (search "cheap one" (screen state 70 16)))
     (send state (mouse-event :scroll-down nil 40 4))
     (is (= 1 (table-state-selected (tuilisp-sqlite::explorer-table-state state))))))
+
+(test the-mouse-can-be-left-to-the-terminal
+  (is (equal '("a.db" :mouse nil) (tuilisp-sqlite::parse-arguments '("--no-mouse" "a.db")))))

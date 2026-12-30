@@ -58,6 +58,8 @@ removed."
 r                read the database again
 :                go to the SQL line
 ?                these keys
+Ctrl+P           commands and tables, by name
+mouse            click a table, a cell or the SQL line; wheel
 q                quit (Ctrl+C from anywhere)
 
 In the tables

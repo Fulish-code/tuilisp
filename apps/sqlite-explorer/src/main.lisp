@@ -3,13 +3,14 @@
 (in-package #:tuilisp-sqlite)
 
 (defparameter +usage+
-  "Usage: sqlite-explorer [--write] [--sqlite3 PROGRAM] [--limit ROWS] [--query SQL]
+  "Usage: sqlite-explorer [--write] [--no-mouse] [--sqlite3 PROGRAM] [--limit ROWS] [--query SQL]
                        [--history FILE | --no-history] DATABASE")
 
 (defparameter +help+
   "Explore a SQLite database on the terminal.
 
   --write            open it for writing (read-only by default)
+  --no-mouse         leave the mouse to the terminal
   --sqlite3 PROGRAM  the sqlite3 to run
   --limit ROWS       the most rows of a result that are shown (500)
   --query SQL        run a statement as soon as it opens
@@ -26,6 +27,7 @@ Press ? inside the explorer for the keys.")
     (loop while arguments
           for argument = (pop arguments)
           do (cond ((string= argument "--write") (setf options (list* :read-only nil options)))
+                   ((string= argument "--no-mouse") (setf options (list* :mouse nil options)))
                    ((string= argument "--sqlite3")
                     (unless arguments (return-from parse-arguments +usage+))
                     (setf options (list* :sqlite3 (pop arguments) options)))
@@ -59,7 +61,7 @@ Press ? inside the explorer for the keys.")
   (cond ((eq history t) (uiop:xdg-data-home "tuilisp" "sqlite-history"))
         (history (uiop:parse-native-namestring history))))
 
-(defun run (file &key sqlite3 (read-only t) (limit 500) query (history t))
+(defun run (file &key sqlite3 (read-only t) (limit 500) query (history t) (mouse t))
   "Explore the SQLite database FILE on the terminal until q is pressed."
   (let* ((database (open-sqlite3 file :program sqlite3 :read-only read-only))
          (explorer (open-explorer database :limit limit :query query))
@@ -68,7 +70,7 @@ Press ? inside the explorer for the keys.")
     (when kept
       (setf (input-state-history input) (read-history kept)))
     (unwind-protect
-         (tuilisp-app:run-app explorer :name 'explorer :refresh nil :paste t)
+         (tuilisp-app:run-app explorer :name 'explorer :refresh nil :paste t :mouse mouse)
       (when kept
         (write-history kept (input-state-history input))))))
 

@@ -30,6 +30,7 @@ In PowerShell, make the sample with
 | Option | Meaning |
 |---|---|
 | `--write` | Open the database for writing. It is read-only by default. |
+| `--no-mouse` | Leave the mouse to the terminal, to select text as usual. |
 | `--sqlite3 PROGRAM` | The sqlite3 to run. |
 | `--limit ROWS` | The most rows of a result that are shown (500). |
 | `--query SQL` | Run a statement as soon as it opens. |
@@ -45,6 +46,9 @@ From a REPL where ASDF can find both directories: `(ql:quickload "tuilisp-sqlite
 | Where | Keys |
 |---|---|
 | Anywhere | Tab and Shift+Tab move the focus, Ctrl+C quits |
+| Anywhere | Ctrl+P opens a command palette: every table by name, and what the other keys do |
+| Mouse | A click chooses a table, a cell or the SQL line; the wheel moves what it is over |
+| SQL line, with `--write` | A statement that deletes, updates, drops or alters asks first |
 | Tables and results | `1` data, `2` schema, `r` reload, `:` go to the SQL line, `?` show the keys, `q` quit |
 | Tables | Up/Down choose a table, Enter goes to its rows |
 | Results | Enter shows the whole value of the cell, with its line breaks; Esc closes it |
@@ -88,6 +92,7 @@ lines. Use `--no-history` if statements may hold something private.
 | `src/sqlite3.lisp`, `src/json.lisp` | The driver over the sqlite3 program and the reader of its output |
 | `src/history.lisp` | The SQL history kept between runs |
 | `src/app.lisp` | The application |
+| `src/ask.lisp`, `src/commands.lisp`, `src/mouse.lisp` | Asking before data is lost, the command palette, the mouse |
 | `src/detail.lisp` | The window over the screen that shows a long text |
 | `src/sort.lisp` | Ordering the rows of a result |
 | `src/export.lisp` | Writing a result as CSV |
