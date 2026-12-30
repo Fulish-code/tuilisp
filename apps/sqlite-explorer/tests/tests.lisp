@@ -367,3 +367,29 @@
     (is (search "Enter open" (screen state 90 16)))
     (send state :enter)
     (is (search "/ filter" (screen state 90 16)))))
+
+(defun writable-explorer ()
+  (make-explorer (make-instance 'memory-database :name "shop.db" :read-only nil)))
+
+(defun type-sql (state sql)
+  (send state #\:)
+  (loop for char across sql do (send state char))
+  (send state :enter))
+
+(test a-statement-that-loses-data-waits-for-a-yes
+  (let ((state (writable-explorer)))
+    (type-sql state "delete from books")
+    (is (search "Run delete from books?" (screen state 70 16)))
+    (send state :enter)                 ; Cancel is chosen at first
+    (is (search "Not run" (screen state 70 16)))
+    (send state :enter #\y)
+    (is (search "1 row in" (screen state 70 16)))))
+
+(test reading-is-not-asked-about
+  (let ((state (writable-explorer)))
+    (type-sql state "select 1")
+    (is (search "1 row in" (screen state 70 16))))
+  (is (tuilisp-sqlite::destructive-p "select 1; drop table a"))
+  (is (tuilisp-sqlite::destructive-p "-- x
+update a set b = 1"))
+  (is (not (tuilisp-sqlite::destructive-p "insert into a values ('delete')"))))

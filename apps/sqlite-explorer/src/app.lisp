@@ -61,6 +61,8 @@
    (status :initform "" :accessor explorer-status)
    (error-message :initform nil :accessor explorer-error)
    (page :initform 10 :accessor explorer-page)
+   (pending :initform nil :accessor explorer-pending
+            :documentation "NIL, or (SQL . CONFIRM-STATE) of a statement that waits for a yes.")
    (detail :initform nil :accessor explorer-detail
            :documentation "The DETAIL shown over the screen, or NIL.")
    (sort :initform nil :accessor explorer-sort
@@ -250,7 +252,10 @@ are exported to EXPORT-DIRECTORY, the current directory if it is NIL."
                (:escape (setf (explorer-focus explorer) :objects))))))))
 
 (defmethod app-update ((explorer explorer) message)
-  (cond ((explorer-detail explorer)
+  (cond ((explorer-pending explorer)
+         (confirm-key explorer message)
+         nil)
+        ((explorer-detail explorer)
          (when (key-event-p message)
            (detail-key explorer message))
          nil)
@@ -276,7 +281,7 @@ are exported to EXPORT-DIRECTORY, the current directory if it is NIL."
          (cond ((key-event-matches-p message :escape)
                 (setf (explorer-focus explorer) :results))
                ((eq (input-handle-event (explorer-input explorer) message) :submit)
-                (run-query explorer (input-state-text (explorer-input explorer)))))
+                (submit-query explorer (input-state-text (explorer-input explorer)))))
          nil)
         ((key-event-p message)
          (if (eq (browse-key explorer message) :quit) :quit nil))))
@@ -419,4 +424,6 @@ selected column in view."
       (render-widget frame (status-line explorer) status)
       (render-widget frame (make-key-hints :hints (help-hints explorer)) help))
     (when (explorer-detail explorer)
-      (draw-detail explorer frame (frame-area frame)))))
+      (draw-detail explorer frame (frame-area frame)))
+    (when (explorer-pending explorer)
+      (draw-confirm explorer frame))))
