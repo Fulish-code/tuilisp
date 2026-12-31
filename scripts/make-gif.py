@@ -10,7 +10,6 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-COLUMNS, ROWS = 100, 22
 CELL_W, CELL_H, PAD = 9, 19, 10
 BACKGROUND, FOREGROUND = "#15171e", "#c9d1e3"
 COLORS = {
@@ -48,11 +47,13 @@ def draw_block(draw, char, x, y, color):
 
 
 def picture(frame, font):
-    image = Image.new("RGB", (COLUMNS * CELL_W + 2 * PAD, ROWS * CELL_H + 2 * PAD), BACKGROUND)
+    columns = frame.get("columns", 100)
+    rows = len(frame["cells"]) // columns
+    image = Image.new("RGB", (columns * CELL_W + 2 * PAD, rows * CELL_H + 2 * PAD), BACKGROUND)
     draw = ImageDraw.Draw(image)
     cursor = tuple(frame["cursor"])
     for index, (char, fg, bg, reversed_) in enumerate(frame["cells"]):
-        row, column = divmod(index, COLUMNS)
+        row, column = divmod(index, columns)
         x, y = PAD + column * CELL_W, PAD + row * CELL_H
         fg = COLORS.get(fg, FOREGROUND)
         bg = COLORS.get(bg, BACKGROUND)
