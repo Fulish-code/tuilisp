@@ -107,3 +107,19 @@
            (is (not (shows "the program lives")))
            (is (null (tuilisp-app:app-errors app))))
       (tuilisp-app:stop-app app :force t))))
+
+(test the-new-year-example-asks-for-room-and-is-left-with-quit
+  (load (asdf:system-relative-pathname "tuilisp-repl" "examples/new-year.lisp"))
+  (let ((app (tuilisp-app:start-app (intern "NEW-YEAR" "NEW-YEAR")
+                                    :backend (make-test-backend 60 12) :refresh nil)))
+    (unwind-protect
+         (progn
+           (tuilisp-app:app-redraw app :wait t)
+           (is (search "110" (tuilisp-app:app-screen-string app)))
+           (loop for char across ":quit"
+                 do (tuilisp-app:app-send app (key-event char) :wait t))
+           (tuilisp-app:app-send app (key-event :enter) :wait t)
+           (is (loop repeat 100
+                     thereis (not (tuilisp-app:app-running-p app))
+                     do (sleep 0.02))))
+      (tuilisp-app:stop-app app :force t))))

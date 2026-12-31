@@ -13,6 +13,8 @@
 ;;;;   (times 9 (launch))
 ;;;;   (setf *sign* (format nil "~@R" 2027))
 ;;;;
+;;;; Type :quit at the prompt to leave.
+;;;;
 ;;;;   (ql:quickload "tuilisp-repl")
 ;;;;   (load "examples/new-year.lisp")
 ;;;;   (new-year:main)
