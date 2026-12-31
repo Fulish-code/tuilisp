@@ -17,6 +17,7 @@
 (defvar *sparks* '())
 (defvar *rockets* '() "Each one is (X Y HEIGHT COLOR).")
 (defvar *bursts* 0)
+(defvar *history* '() "How many sparks there were at each of the last steps.")
 (defvar *seed* 2027)
 
 (defun roll (n)
@@ -68,7 +69,8 @@
       (burst (first rocket) (second rocket) (fourth rocket))))
   (setf *rockets* (remove-if (lambda (r) (>= (second r) (third r))) *rockets*))
   (mapc #'move *sparks*)
-  (setf *sparks* (remove-if-not #'plusp *sparks* :key #'life)))
+  (setf *sparks* (remove-if-not #'plusp *sparks* :key #'life))
+  (setf *history* (last (append *history* (list (length *sparks*))) 60)))
 
 (defparameter *font*
   '((#\H "#   #" "#   #" "#####" "#   #" "#   #") (#\A " ### " "#   #" "#####" "#   #" "#   #")
@@ -147,11 +149,17 @@
              (#\Space (launch))
              ((#\q :escape) :quit)))))
   (:view (state frame)
-    (render-widget frame
-                   (make-canvas :block (panel " Happy New Year " :blue)
-                                :x-bounds '(0 200) :y-bounds '(0 100) :paint #'sky)
-                   (frame-area frame))
-    (greeting frame (rect-inner (frame-area frame) (margin 1)) tick)))
+    (with-layout (:vertical (:fill 1) 5 :in (frame-area frame)) (top bottom)
+      (render-widget frame
+                     (make-canvas :block (panel " Happy New Year " :blue)
+                                  :x-bounds '(0 200) :y-bounds '(0 100) :paint #'sky)
+                     top)
+      (greeting frame (rect-inner top (margin 1)) tick)
+      (render-widget frame
+                     (make-sparkline
+                      :block (panel (format nil " Sparks in the sky. Bursts so far: ~D " *bursts*))
+                      :data *history* :style (style :fg :light-yellow))
+                     bottom))))
 
 (defun main ()
   (tuilisp-app:run-app 'new-year))
