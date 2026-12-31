@@ -86,7 +86,7 @@
 (test the-new-year-example-is-reprogrammed-at-its-prompt
   (load (asdf:system-relative-pathname "tuilisp-repl" "examples/new-year.lisp"))
   (let* ((backend (make-test-backend 124 34))
-         (app (tuilisp-app:start-app (intern "NEW-YEAR" "TUILISP-NEW-YEAR")
+         (app (tuilisp-app:start-app (intern "NEW-YEAR" "NEW-YEAR")
                                      :backend backend :refresh nil)))
     (unwind-protect
          (flet ((enter (text)

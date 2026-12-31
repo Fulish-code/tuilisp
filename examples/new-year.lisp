@@ -15,13 +15,13 @@
 ;;;;
 ;;;;   (ql:quickload "tuilisp-repl")
 ;;;;   (load "examples/new-year.lisp")
-;;;;   (tuilisp-new-year:main)
+;;;;   (new-year:main)
 
-(defpackage #:tuilisp-new-year
+(defpackage #:new-year
   (:use #:cl #:tuilisp)
   (:export #:main))
 
-(in-package #:tuilisp-new-year)
+(in-package #:new-year)
 
 (defparameter *colors* '(:light-red :light-yellow :light-green :light-cyan :light-magenta))
 (defvar *sparks* '())
@@ -182,7 +182,7 @@
 
 (define-app new-year
     ((tick 0)
-     (repl (tuilisp-repl:make-repl :package "TUILISP-NEW-YEAR" :greeting nil)))
+     (repl (tuilisp-repl:make-repl :package "NEW-YEAR" :greeting nil)))
   (:minimum-size 110 30)
   (:subscriptions (state) (list (list 0.08 :tick)))
   (:update (state message)
@@ -197,7 +197,7 @@
           (set-cursor-position frame (tuilisp-repl:repl-cursor repl))))
       (with-layout (:vertical (:fill 1) 5 :in right) (top bottom)
         (render-widget frame
-                       (make-canvas :block (panel " Happy New Year " :blue)
+                       (make-canvas :block (panel " The party, never restarted " :blue)
                                     :x-bounds '(0 200) :y-bounds '(0 100) :paint #'sky)
                        top)
         (greeting frame (rect-inner top (margin 1)) tick)
