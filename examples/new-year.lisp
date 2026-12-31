@@ -4,7 +4,8 @@
 ;;;; down and fall. Every spark is an object, and SHAPE says which way each one of a burst flies.
 ;;;;
 ;;;; The prompt on the left is inside the program. Redefine SHAPE, add a method to MOVE or write a
-;;;; macro, and the fireworks follow at once. For example:
+;;;; macro, and the fireworks follow at once; a mistake in one of them is shown in a box, and the
+;;;; show goes on. For example:
 ;;;;
 ;;;;   (defun shape (a) (values (cos a) (* 0.5 (sin a))))
 ;;;;   (defmethod move :after ((s spark)) (setf (color s) (pick *colors*)))
@@ -28,6 +29,7 @@
 (defvar *bursts* 0)
 (defvar *history* '() "How many sparks there were at each of the last steps.")
 (defvar *sign* "" "A line shown under the year, when it is not empty.")
+(defvar *mistake* nil "What went wrong in the last step or burst, or NIL.")
 (defvar *seed* 2027)
 
 (defun roll (n)
@@ -60,12 +62,32 @@
         (vy s) (- (* 0.92 (vy s)) 0.14))
   (decf (life s)))
 
+(defun one-line (string)
+  "STRING with every run of blanks and line breaks made into one space."
+  (with-output-to-string (out)
+    (loop with blank = nil
+          for char across string
+          do (if (member char '(#\Space #\Newline #\Tab))
+                 (setf blank t)
+                 (progn (when blank (write-char #\Space out))
+                        (setf blank nil)
+                        (write-char char out))))))
+
+(defmacro keeping-the-show (&body body)
+  "Run BODY; an error in it is kept in *MISTAKE* instead of ending the program."
+  `(handler-case (progn ,@body)
+     (error (condition)
+       (setf *mistake* (one-line (princ-to-string condition))))))
+
 (defun burst (x y color)
-  (incf *bursts*)
-  (dotimes (i 72)
-    (multiple-value-bind (dx dy) (shape (/ (* 2 pi i) 72))
-      (push (make-instance 'spark :x x :y y :color color :life 17 :vx (* 3.6 dx) :vy (* 3.6 dy))
-            *sparks*))))
+  (keeping-the-show
+    (let ((new (loop for i below 72
+                     collect (multiple-value-bind (dx dy) (shape (/ (* 2 pi i) 72))
+                               (make-instance 'spark :x x :y y :color color :life 17
+                                                     :vx (* 3.6 dx) :vy (* 3.6 dy))))))
+      (incf *bursts*)
+      (setf *mistake* nil
+            *sparks* (append new *sparks*)))))
 
 (defun launch ()
   "Send up one rocket."
@@ -78,8 +100,9 @@
     (when (>= (second rocket) (third rocket))
       (burst (first rocket) (second rocket) (fourth rocket))))
   (setf *rockets* (remove-if (lambda (r) (>= (second r) (third r))) *rockets*))
-  (mapc #'move *sparks*)
-  (setf *sparks* (remove-if-not #'plusp *sparks* :key #'life))
+  (keeping-the-show
+    (mapc #'move *sparks*)
+    (setf *sparks* (remove-if-not #'plusp *sparks* :key #'life)))
   (setf *history* (last (append *history* (list (length *sparks*))) 60)))
 
 (defparameter *font*
@@ -178,6 +201,14 @@
                                     :x-bounds '(0 200) :y-bounds '(0 100) :paint #'sky)
                        top)
         (greeting frame (rect-inner top (margin 1)) tick)
+        (when *mistake*
+          (let ((area (rect (+ (rect-x top) 4) (- (rect-bottom top) 6) (- (rect-width top) 8) 5)))
+            (render-widget frame (make-clear) area)
+            (render-widget frame
+                           (make-paragraph *mistake* :wrap :trim :style (style :fg :light-red)
+                                                     :block (panel " An error, and the program lives "
+                                                                   :light-red))
+                           area)))
         (render-widget
          frame
          (make-sparkline :block (panel (format nil " Sparks in the sky. Bursts so far: ~D " *bursts*))
