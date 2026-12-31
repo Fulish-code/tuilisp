@@ -79,7 +79,8 @@ and `repl-transcript`, `repl-history`, `repl-text`, `repl-set-text`, `repl-packa
 `repl-clear` read and change it.
 
 `examples/live.lisp` is a whole application built this way: a REPL beside a panel that you redefine
-while it runs.
+while it runs. `examples/new-year.lisp` does the same with moving objects: its fireworks are CLOS
+instances, so a method added at the prompt changes the ones that are already flying.
 
 ## Limits
 
