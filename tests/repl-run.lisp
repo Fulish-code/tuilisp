@@ -82,3 +82,28 @@
            (is (shows "broken"))
            (is (null (tuilisp-app:app-errors app))))
       (tuilisp-app:stop-app app :force t))))
+
+(test the-new-year-example-is-reprogrammed-at-its-prompt
+  (load (asdf:system-relative-pathname "tuilisp-repl" "examples/new-year.lisp"))
+  (let* ((backend (make-test-backend 124 34))
+         (app (tuilisp-app:start-app (intern "NEW-YEAR" "TUILISP-NEW-YEAR")
+                                     :backend backend :refresh nil)))
+    (unwind-protect
+         (flet ((enter (text)
+                  (loop for char across text
+                        do (tuilisp-app:app-send app (key-event char) :wait t))
+                  (tuilisp-app:app-send app (key-event :enter) :wait t))
+                (tick (count)
+                  (loop repeat count do (tuilisp-app:app-send app :tick :wait t)))
+                (shows (text)
+                  (search text (tuilisp-app:app-screen-string app))))
+           (enter "(setf *sign* (format nil \"~@R\" 2027))")
+           (is (shows "MMXXVII"))
+           (enter "(defun shape (a) (car a))")
+           (tick 24)
+           (is (shows "the program lives"))
+           (enter "(defun shape (a) (values (cos a) (sin a)))")
+           (tick 24)
+           (is (not (shows "the program lives")))
+           (is (null (tuilisp-app:app-errors app))))
+      (tuilisp-app:stop-app app :force t))))
