@@ -85,8 +85,10 @@ def main(source, target):
     font = load_font()
     with open(source, encoding="utf-8") as stream:
         frames = [json.loads(line) for line in stream]
-    images = [picture(frame, font).quantize(colors=64, dither=Image.Dither.NONE)
-              for frame in frames]
+    pictures = [picture(frame, font) for frame in frames]
+    # One palette, from the frame in the middle, so that the colors do not shimmer between frames.
+    palette = pictures[len(pictures) // 2].quantize(colors=64, dither=Image.Dither.NONE)
+    images = [image.quantize(palette=palette, dither=Image.Dither.NONE) for image in pictures]
     images[0].save(target, save_all=True, append_images=images[1:],
                    duration=[frame["ms"] for frame in frames], loop=0, optimize=True)
 
