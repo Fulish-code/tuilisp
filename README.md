@@ -11,6 +11,27 @@ view, redefine it from the REPL while the program runs.**
        alt="A dashboard with tabs, three gauges, a sparkline, a line chart, a bar chart and a table of services">
 </p>
 
+<!-- new-year-2027 -->
+## Happy New Year 2027
+
+<img src="docs/images/new-year-2027.gif" width="920"
+     alt="Fireworks and Happy New Year 2027 in a terminal, reprogrammed at a REPL while they fly: the bursts become hearts, the sparks change color, and an error is shown in a box while the show goes on">
+
+One program, never restarted. A function is redefined while it is in use, a method is added to
+objects that are already flying, a macro adds the syntax that was missing, and a mistake is shown in
+a box while the show goes on.
+
+```lisp
+(ql:quickload '("tuilisp-app" "tuilisp-repl"))
+(load "examples/new-year.lisp")
+(new-year:main)
+```
+
+The animation is drawn from the screens of [`examples/new-year.lisp`](examples/new-year.lisp) on the
+test backend, by [`scripts/new-year-frames.lisp`](scripts/new-year-frames.lisp) and
+`scripts/make-gif.py`.
+<!-- /new-year-2027 -->
+
 ## Why TUILISP
 
 - **No dependencies in the core.** Portable ANSI Common Lisp; the terminal, threads and foreign calls
