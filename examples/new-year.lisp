@@ -70,6 +70,51 @@
   (mapc #'move *sparks*)
   (setf *sparks* (remove-if-not #'plusp *sparks* :key #'life)))
 
+(defparameter *font*
+  '((#\H "#   #" "#   #" "#####" "#   #" "#   #") (#\A " ### " "#   #" "#####" "#   #" "#   #")
+    (#\P "#### " "#   #" "#### " "#    " "#    ") (#\Y "#   #" " # # " "  #  " "  #  " "  #  ")
+    (#\N "#   #" "##  #" "# # #" "#  ##" "#   #") (#\E "#####" "#    " "#### " "#    " "#####")
+    (#\W "#   #" "#   #" "# # #" "## ##" "#   #") (#\R "#### " "#   #" "#### " "#  # " "#   #")
+    (#\0 " ### " "#   #" "#   #" "#   #" " ### ") (#\2 " ### " "#   #" "  ## " " #   " "#####")
+    (#\7 "#####" "    #" "   # " "  #  " "  #  ") (#\Space "   " "   " "   " "   " "   "))
+  "The rows of each large letter.")
+
+(define-widget big-text
+    ((text "" :doc "The text, of the letters in *FONT*.")
+     (scale 1 :doc "Columns for each dot.")
+     (colors (list :white) :doc "Colors, one for each letter in turn.")
+     (shift 0 :doc "Which color is first."))
+  (:documentation "Large letters that leave what is around them alone.")
+  (:render (area buffer)
+    (let* ((width (- (loop for char across text
+                           sum (* scale (1+ (length (second (assoc char *font*))))))
+                     scale))
+           (x (+ (rect-x area) (max 0 (floor (- (rect-width area) width) 2)))))
+      (loop for char across text
+            for index from 0
+            for rows = (rest (assoc char *font*))
+            for color = (nth (mod (+ index shift) (length colors)) colors)
+            do (loop for row in rows
+                     for y from (rect-y area) below (rect-bottom area)
+                     do (loop for dot across row
+                              for column from 0
+                              when (char= dot #\#)
+                                do (dotimes (i scale)
+                                     (buffer-set-stringn buffer (+ x (* column scale) i) y
+                                                         (string (code-char #x2588)) 1
+                                                         (style :fg color)))))
+               (incf x (* scale (1+ (length (first rows)))))))))
+
+(defun greeting (frame area tick)
+  "Write the greeting in large letters over AREA."
+  (flet ((down (offset height)
+           (rect (rect-x area) (+ (rect-y area) offset) (rect-width area) height)))
+    (let ((shift (floor tick 4)))
+      (render-widget frame (make-big-text :text "HAPPY" :colors *colors* :shift shift) (down 1 5))
+      (render-widget frame (make-big-text :text "NEW YEAR" :colors *colors* :shift shift)
+                     (down 7 5))
+      (render-widget frame (make-big-text :text "2027" :scale 2) (down 14 5)))))
+
 (defun sky (context)
   "Paint the stars, the sparks and the rockets."
   (loop for i below 34
@@ -105,7 +150,8 @@
     (render-widget frame
                    (make-canvas :block (panel " Happy New Year " :blue)
                                 :x-bounds '(0 200) :y-bounds '(0 100) :paint #'sky)
-                   (frame-area frame))))
+                   (frame-area frame))
+    (greeting frame (rect-inner (frame-area frame) (margin 1)) tick)))
 
 (defun main ()
   (tuilisp-app:run-app 'new-year))
