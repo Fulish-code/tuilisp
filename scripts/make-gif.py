@@ -46,6 +46,20 @@ def draw_block(draw, char, x, y, color):
     return True
 
 
+def draw_braille(draw, char, x, y, color):
+    """A braille pattern as its eight dots, which fonts draw too small or not at all. True if CHAR
+    is one."""
+    bits = ord(char) - 0x2800
+    if not 0 <= bits <= 0xFF:
+        return False
+    places = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (0, 3), (1, 3)]
+    for bit, (column, row) in enumerate(places):
+        if bits >> bit & 1:
+            left, top = x + 1 + column * 4, y + 1 + row * 5
+            draw.ellipse([left, top, left + 2, top + 2], fill=color)
+    return True
+
+
 def picture(frame, font):
     columns = frame.get("columns", 100)
     rows = len(frame["cells"]) // columns
@@ -61,7 +75,8 @@ def picture(frame, font):
             fg, bg = bg, fg
         if bg != BACKGROUND:
             draw.rectangle([x, y, x + CELL_W - 1, y + CELL_H - 1], fill=bg)
-        if char != " " and not draw_block(draw, char[0], x, y, fg):
+        if (char != " " and not draw_block(draw, char[0], x, y, fg)
+                and not draw_braille(draw, char[0], x, y, fg)):
             draw.text((x, y), char, font=font, fill=fg)
     return image
 
