@@ -3,7 +3,16 @@
 ;;;; Fireworks for 2027, drawn on a canvas: rockets climb, burst into sparks, and the sparks slow
 ;;;; down and fall. Every spark is an object, and SHAPE says which way each one of a burst flies.
 ;;;;
-;;;;   (ql:quickload "tuilisp-app")
+;;;; The prompt on the left is inside the program. Redefine SHAPE, add a method to MOVE or write a
+;;;; macro, and the fireworks follow at once. For example:
+;;;;
+;;;;   (defun shape (a) (values (cos a) (* 0.5 (sin a))))
+;;;;   (defmethod move :after ((s spark)) (setf (color s) (pick *colors*)))
+;;;;   (defmacro times (n &body body) `(loop repeat ,n do ,@body))
+;;;;   (times 9 (launch))
+;;;;   (setf *sign* (format nil "~@R" 2027))
+;;;;
+;;;;   (ql:quickload "tuilisp-repl")
 ;;;;   (load "examples/new-year.lisp")
 ;;;;   (tuilisp-new-year:main)
 
@@ -18,6 +27,7 @@
 (defvar *rockets* '() "Each one is (X Y HEIGHT COLOR).")
 (defvar *bursts* 0)
 (defvar *history* '() "How many sparks there were at each of the last steps.")
+(defvar *sign* "" "A line shown under the year, when it is not empty.")
 (defvar *seed* 2027)
 
 (defun roll (n)
@@ -115,7 +125,15 @@
       (render-widget frame (make-big-text :text "HAPPY" :colors *colors* :shift shift) (down 1 5))
       (render-widget frame (make-big-text :text "NEW YEAR" :colors *colors* :shift shift)
                      (down 7 5))
-      (render-widget frame (make-big-text :text "2027" :scale 2) (down 14 5)))))
+      (render-widget frame (make-big-text :text "2027" :scale 2) (down 14 5)))
+    (when (plusp (length *sign*))
+      (let ((width (min (rect-width area) (+ 2 (string-width *sign*)))))
+        (render-widget frame
+                       (make-paragraph *sign* :style (style :fg :black :bg :light-yellow)
+                                              :alignment :center)
+                       (rect-intersection
+                        area (rect (+ (rect-x area) (floor (- (rect-width area) width) 2))
+                                   (+ (rect-y area) 20) width 1)))))))
 
 (defun sky (context)
   "Paint the stars, the sparks and the rockets."
@@ -140,26 +158,31 @@
   (bordered-block :titles (list title) :border-type :rounded :border-style (style :fg color)))
 
 (define-app new-year
-    ((tick 0))
+    ((tick 0)
+     (repl (tuilisp-repl:make-repl :package "TUILISP-NEW-YEAR" :greeting nil)))
+  (:minimum-size 110 30)
   (:subscriptions (state) (list (list 0.08 :tick)))
   (:update (state message)
     (cond ((eq message :tick) (advance (incf tick)))
-          ((key-event-p message)
-           (key-case message
-             (#\Space (launch))
-             ((#\q :escape) :quit)))))
+          ((eq (tuilisp-repl:repl-handle-event repl message) :quit) :quit)))
   (:view (state frame)
-    (with-layout (:vertical (:fill 1) 5 :in (frame-area frame)) (top bottom)
-      (render-widget frame
-                     (make-canvas :block (panel " Happy New Year " :blue)
-                                  :x-bounds '(0 200) :y-bounds '(0 100) :paint #'sky)
-                     top)
-      (greeting frame (rect-inner top (margin 1)) tick)
-      (render-widget frame
-                     (make-sparkline
-                      :block (panel (format nil " Sparks in the sky. Bursts so far: ~D " *bursts*))
-                      :data *history* :style (style :fg :light-yellow))
-                     bottom))))
+    (with-layout (:horizontal 53 (:fill 1) :in (frame-area frame)) (left right)
+      (let ((prompt (panel " REPL, inside the program " :light-cyan)))
+        (render-widget frame prompt left)
+        (render-widget frame (tuilisp-repl:make-repl-view :repl repl) (block-inner prompt left))
+        (when (tuilisp-repl:repl-cursor repl)
+          (set-cursor-position frame (tuilisp-repl:repl-cursor repl))))
+      (with-layout (:vertical (:fill 1) 5 :in right) (top bottom)
+        (render-widget frame
+                       (make-canvas :block (panel " Happy New Year " :blue)
+                                    :x-bounds '(0 200) :y-bounds '(0 100) :paint #'sky)
+                       top)
+        (greeting frame (rect-inner top (margin 1)) tick)
+        (render-widget
+         frame
+         (make-sparkline :block (panel (format nil " Sparks in the sky. Bursts so far: ~D " *bursts*))
+                         :data *history* :style (style :fg :light-yellow))
+         bottom)))))
 
 (defun main ()
   (tuilisp-app:run-app 'new-year))
